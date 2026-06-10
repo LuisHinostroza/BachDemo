@@ -1,0 +1,2023 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bachoco · Sistema de Compensación Variable</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:ital,wght@0,300;0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+
+:root{
+  --ink:#0d0d0d;
+  --paper:#f5f2ec;
+  --accent:#e84c1e;
+  --blue:#1B5FA8;
+  --blue-light:#e8f0fa;
+  --muted:#8a8478;
+  --border:#d4cfc6;
+  --row-hover:#ede9e0;
+  --green:#1a6632;--green-bg:#d4edda;
+  --red:#8b1a0a;--red-bg:#fde0db;
+  --yellow:#7a5c00;--yellow-bg:#fef3cd;
+  --card:#fff;
+  --sidebar-w:220px;
+}
+
+body{font-family:'DM Mono',monospace;background:var(--paper);color:var(--ink);min-height:100vh;display:flex;flex-direction:column}
+
+/* ── LAYOUT ── */
+.app{display:flex;min-height:100vh}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:var(--sidebar-w);min-width:var(--sidebar-w);
+  background:var(--ink);color:var(--paper);
+  display:flex;flex-direction:column;
+  position:sticky;top:0;height:100vh;
+  padding:0;z-index:200;
+}
+.sidebar-logo{
+  padding:24px 20px 20px;
+  border-bottom:1px solid #333;
+}
+.logo-asap{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.logo-asap span{color:#F5A623}
+.logo-sub{font-size:9px;letter-spacing:.14em;text-transform:uppercase;color:#888;margin-top:3px}
+.sidebar-client{
+  padding:12px 20px;
+  border-bottom:1px solid #333;
+  font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#666;
+}
+.sidebar-client strong{display:block;color:#aaa;margin-top:2px;font-size:11px;text-transform:none;letter-spacing:0}
+
+nav{flex:1;padding:16px 0}
+.nav-section{font-size:9px;letter-spacing:.18em;text-transform:uppercase;color:#555;padding:8px 20px 4px}
+.nav-item{
+  display:flex;align-items:center;gap:10px;
+  padding:10px 20px;
+  font-size:12px;cursor:pointer;
+  transition:background .15s,color .15s;
+  border-left:3px solid transparent;
+  user-select:none;
+}
+.nav-item:hover{background:#1a1a1a;color:#fff}
+.nav-item.active{background:#1e1e1e;color:#F5A623;border-left-color:#F5A623}
+.nav-icon{font-size:14px;width:18px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--accent);color:#fff;font-size:9px;padding:2px 6px;border-radius:10px}
+
+.sidebar-footer{padding:16px 20px;border-top:1px solid #333;font-size:10px;color:#555}
+.sidebar-footer strong{color:#888;display:block;margin-bottom:2px}
+
+/* ── MAIN CONTENT ── */
+.main-wrap{flex:1;display:flex;flex-direction:column;min-width:0}
+
+/* ── TOP BAR ── */
+.topbar{
+  background:var(--paper);
+  border-bottom:2px solid var(--ink);
+  padding:16px 36px;
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;z-index:100;
+}
+.topbar-left{display:flex;flex-direction:column}
+.topbar-title{font-family:'Syne',sans-serif;font-size:20px;font-weight:800}
+.topbar-sub{font-size:10px;color:var(--muted);letter-spacing:.08em;margin-top:2px}
+.topbar-actions{display:flex;gap:10px;align-items:center}
+
+.periodo-badge{
+  font-size:11px;background:var(--blue-light);color:var(--blue);
+  border:1.5px solid var(--blue);padding:5px 14px;border-radius:20px;
+  font-family:'Syne',sans-serif;font-weight:700;
+}
+
+/* ── BUTTONS ── */
+.btn{
+  font-family:'Syne',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;border:none;
+  padding:9px 18px;cursor:pointer;border-radius:4px;
+  transition:transform .12s,opacity .12s;display:inline-flex;align-items:center;gap:6px;
+}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--ink);color:var(--paper)}
+.btn-primary:hover{opacity:.85}
+.btn-accent{background:var(--accent);color:#fff}
+.btn-accent:hover{opacity:.9}
+.btn-blue{background:var(--blue);color:#fff}
+.btn-blue:hover{opacity:.9}
+.btn-ghost{background:transparent;color:var(--ink);border:1.5px solid var(--border)}
+.btn-ghost:hover{border-color:var(--ink)}
+.btn-green{background:#16a34a;color:#fff}
+.btn-sm{padding:6px 12px;font-size:10px}
+
+/* ── VIEWS ── */
+.view{display:none;padding:32px 36px;flex:1}
+.view.active{display:block}
+
+/* ── SECTION HEADER ── */
+.section-header{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:24px}
+.section-title{font-family:'Syne',sans-serif;font-size:22px;font-weight:800}
+.section-sub{font-size:11px;color:var(--muted);margin-top:3px}
+
+/* ── KPI STRIP ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:28px}
+.kpi-card{
+  background:var(--card);border:2px solid var(--ink);border-radius:6px;
+  padding:20px 22px;position:relative;overflow:hidden;
+}
+.kpi-card::before{
+  content:'';position:absolute;top:0;left:0;right:0;height:3px;
+}
+.kpi-card.k-blue::before{background:var(--blue)}
+.kpi-card.k-green::before{background:#16a34a}
+.kpi-card.k-orange::before{background:var(--accent)}
+.kpi-card.k-yellow::before{background:#d97706}
+.kpi-label{font-size:9px;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+.kpi-num{font-family:'Syne',sans-serif;font-size:32px;font-weight:800;line-height:1}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:6px}
+.kpi-delta{
+  font-size:10px;font-weight:600;margin-top:4px;
+  display:inline-flex;align-items:center;gap:3px;
+}
+.kpi-delta.up{color:#16a34a}.kpi-delta.down{color:var(--accent)}
+
+/* ── TABLE ── */
+.table-wrap{border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead{background:var(--ink);color:var(--paper)}
+thead th{
+  font-family:'Syne',sans-serif;font-size:10px;font-weight:700;
+  letter-spacing:.16em;text-transform:uppercase;
+  padding:13px 16px;text-align:left;white-space:nowrap;
+  cursor:pointer;user-select:none;
+}
+thead th:hover{background:#222}
+thead th.sorted{color:#F5A623}
+tbody tr{border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer}
+tbody tr:last-child{border-bottom:none}
+tbody tr:hover{background:var(--row-hover)}
+td{padding:12px 16px;font-size:12px;vertical-align:middle}
+
+/* ── BADGES ── */
+.badge{display:inline-block;font-size:10px;padding:3px 10px;border-radius:20px;white-space:nowrap;font-weight:500}
+.badge-green{background:var(--green-bg);color:var(--green)}
+.badge-red{background:var(--red-bg);color:var(--red)}
+.badge-yellow{background:var(--yellow-bg);color:var(--yellow)}
+.badge-blue{background:var(--blue-light);color:var(--blue)}
+
+/* ── AVATAR ── */
+.avatar{width:32px;height:32px;border-radius:50%;font-family:'Syne',sans-serif;font-weight:700;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;border:2px solid var(--ink)}
+.name-cell{display:flex;align-items:center;gap:10px}
+.name-sub{font-size:10px;color:var(--muted);margin-top:1px}
+
+/* ── BPM PILLARS ── */
+.pillar-row{display:flex;gap:4px;align-items:center}
+.pillar-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.pillar-dot.ok{background:#16a34a}
+.pillar-dot.warn{background:#d97706}
+.pillar-dot.fail{background:var(--accent)}
+
+/* ── PROGRESS BAR ── */
+.progress-wrap{display:flex;align-items:center;gap:8px}
+.progress-bar{flex:1;height:6px;background:var(--border);border-radius:3px;overflow:hidden}
+.progress-fill{height:100%;border-radius:3px;transition:width .4s ease}
+.progress-val{font-size:11px;font-family:'Syne',sans-serif;font-weight:700;min-width:36px;text-align:right}
+
+/* ── PANEL ── */
+.panel-overlay{
+  position:fixed;inset:0;background:rgba(13,13,13,.4);
+  backdrop-filter:blur(2px);z-index:500;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.panel-overlay.open{opacity:1;pointer-events:all}
+.side-panel{
+  position:fixed;right:0;top:0;bottom:0;width:520px;
+  background:var(--paper);border-left:2px solid var(--ink);
+  overflow-y:auto;z-index:501;
+  transform:translateX(100%);transition:transform .25s ease;
+}
+.panel-overlay.open .side-panel{transform:translateX(0)}
+.panel-head{
+  padding:24px 28px;border-bottom:2px solid var(--ink);
+  display:flex;align-items:center;justify-content:space-between;
+  position:sticky;top:0;background:var(--paper);z-index:1;
+}
+.panel-head h3{font-family:'Syne',sans-serif;font-size:18px;font-weight:800}
+.panel-body{padding:24px 28px}
+.panel-section{margin-bottom:24px}
+.panel-section h4{font-family:'Syne',sans-serif;font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:12px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.detail-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid var(--border);font-size:12px}
+.detail-row:last-child{border-bottom:none}
+.detail-label{color:var(--muted)}
+.detail-val{font-weight:500}
+.detail-val.big{font-family:'Syne',sans-serif;font-size:18px;font-weight:800;color:var(--blue)}
+.close-btn{background:none;border:1.5px solid var(--border);border-radius:4px;padding:6px 10px;cursor:pointer;font-size:14px;transition:all .15s}
+.close-btn:hover{border-color:var(--ink);background:var(--row-hover)}
+
+/* ── MODAL ── */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(13,13,13,.55);
+  backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;
+  z-index:999;opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{
+  background:var(--paper);border:2px solid var(--ink);border-radius:8px;
+  padding:36px 40px;width:560px;max-width:95vw;max-height:90vh;overflow-y:auto;
+  transform:translateY(12px);transition:transform .2s;position:relative;
+}
+.modal-overlay.open .modal{transform:translateY(0)}
+.modal h2{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:22px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.form-group{display:flex;flex-direction:column;gap:5px}
+.form-group.full{grid-column:1/-1}
+label{font-size:10px;font-weight:500;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+input,select{
+  font-family:'DM Mono',monospace;font-size:12.5px;
+  border:1.5px solid var(--border);background:#fff;
+  padding:9px 12px;border-radius:4px;outline:none;
+  transition:border-color .2s;color:var(--ink);
+}
+input:focus,select:focus{border-color:var(--ink)}
+.modal-footer{display:flex;gap:10px;justify-content:flex-end;margin-top:4px}
+
+/* ── CALC ANIMATION ── */
+.calc-overlay{
+  position:fixed;inset:0;background:rgba(13,13,13,.7);
+  display:flex;align-items:center;justify-content:center;
+  z-index:9999;opacity:0;pointer-events:none;transition:opacity .25s;
+}
+.calc-overlay.show{opacity:1;pointer-events:all}
+.calc-box{
+  background:var(--ink);color:var(--paper);
+  border:2px solid #F5A623;border-radius:8px;
+  padding:40px 56px;text-align:center;min-width:340px;
+}
+.calc-box h3{font-family:'Syne',sans-serif;font-size:20px;font-weight:800;margin-bottom:16px;color:#F5A623}
+.calc-steps{text-align:left;margin:16px 0;font-size:12px;line-height:2}
+.calc-step{opacity:0;transition:opacity .3s}
+.calc-step.done{opacity:1;color:#4BA3E3}
+.calc-step.done::before{content:'✓ '}
+.calc-spinner{display:flex;justify-content:center;gap:6px;margin-top:16px}
+.dot-spin{width:8px;height:8px;border-radius:50%;background:#F5A623;animation:bounce .8s infinite}
+.dot-spin:nth-child(2){animation-delay:.15s}
+.dot-spin:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,80%,100%{transform:scale(0)}40%{transform:scale(1)}}
+
+/* ── SVG CHARTS ── */
+.chart-card{background:var(--card);border:2px solid var(--ink);border-radius:6px;padding:22px}
+.chart-title{font-family:'Syne',sans-serif;font-size:13px;font-weight:700;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between}
+.chart-title span{font-family:'DM Mono',sans-serif;font-size:10px;color:var(--muted);font-weight:400}
+
+/* ── DASHBOARD GRID ── */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.dash-full{grid-column:1/-1}
+
+/* ── FILE UPLOAD ── */
+.upload-zone{
+  border:2px dashed var(--border);border-radius:6px;
+  padding:24px;text-align:center;cursor:pointer;
+  transition:border-color .2s,background .2s;
+  font-size:12px;color:var(--muted);
+}
+.upload-zone:hover{border-color:var(--blue);background:var(--blue-light)}
+.upload-zone.dragover{border-color:var(--blue);background:var(--blue-light)}
+#fileInput{display:none}
+
+/* ── ALERT ROW ── */
+.alert-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:4px;margin-bottom:6px;font-size:11px}
+.alert-row.warn{background:var(--yellow-bg);border:1px solid #d97706}
+.alert-row.danger{background:var(--red-bg);border:1px solid #e84c1e}
+.alert-icon{font-size:14px;flex-shrink:0}
+
+/* ── RANKING ── */
+.rank-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)}
+.rank-row:last-child{border-bottom:none}
+.rank-num{font-family:'Syne',sans-serif;font-weight:800;font-size:16px;min-width:24px;color:var(--muted)}
+.rank-name{flex:1;font-size:12px}
+.rank-amt{font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--blue)}
+
+/* ── EMPTY ── */
+.empty-state{text-align:center;padding:48px;color:var(--muted)}
+.empty-state .big{font-size:48px;opacity:.2;font-family:'Syne',sans-serif}
+
+/* ── SEARCH ── */
+.search-wrap{position:relative;display:flex;align-items:center}
+.search-wrap svg{position:absolute;left:10px;color:var(--muted);pointer-events:none}
+.search-wrap input{font-family:'DM Mono',monospace;font-size:12px;border:1.5px solid var(--border);background:transparent;padding:8px 12px 8px 32px;border-radius:4px;outline:none;width:200px;transition:border-color .2s}
+.search-wrap input:focus{border-color:var(--ink)}
+
+/* ── TABS ── */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--ink);margin-bottom:24px}
+.tab{
+  font-family:'Syne',sans-serif;font-size:11px;font-weight:700;
+  letter-spacing:.1em;text-transform:uppercase;
+  padding:10px 20px;cursor:pointer;border-bottom:3px solid transparent;
+  margin-bottom:-2px;transition:color .15s;color:var(--muted);
+}
+.tab:hover{color:var(--ink)}
+.tab.active{color:var(--ink);border-bottom-color:var(--accent)}
+
+/* ── VIAJE CARD ── */
+.viaje-card{
+  background:var(--card);border:1.5px solid var(--border);border-radius:6px;
+  padding:14px 18px;margin-bottom:8px;display:flex;align-items:center;gap:14px;
+  transition:border-color .15s;
+}
+.viaje-card:hover{border-color:var(--ink)}
+
+/* ── ROW ANIM ── */
+tbody tr{animation:rowIn .25s ease both}
+@keyframes rowIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+
+.tooltip{position:relative;cursor:help}
+.tooltip:hover::after{
+  content:attr(data-tip);position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);
+  background:var(--ink);color:var(--paper);font-size:10px;padding:4px 8px;border-radius:3px;
+  white-space:nowrap;z-index:100;
+}
+
+.tag{display:inline-block;font-size:10px;padding:2px 8px;border:1.5px solid var(--border);border-radius:2px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+::-webkit-scrollbar-thumb:hover{background:var(--muted)}
+</style>
+</head>
+<body>
+<div class="app">
+
+<!-- ── SIDEBAR ── -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-asap"><span>A</span>SAP Bits</div>
+    <div class="logo-sub">Compensación Variable</div>
+  </div>
+  <div class="sidebar-client">
+    Cliente
+    <strong>Grupo Bachoco · UN Península</strong>
+  </div>
+  <nav>
+    <div class="nav-section">Operación</div>
+    <div class="nav-item active" onclick="showView('dashboard')">
+      <span class="nav-icon">⊞</span> Dashboard
+    </div>
+    <div class="nav-item" onclick="showView('calculo')">
+      <span class="nav-icon">⊕</span> Cálculo Semanal
+      <span class="nav-badge" id="viajesBadge">18</span>
+    </div>
+    <div class="nav-item" onclick="showView('resultados')">
+      <span class="nav-icon">≡</span> Resultados
+    </div>
+    <div class="nav-section">Análisis</div>
+    <div class="nav-item" onclick="showView('gerencial')">
+      <span class="nav-icon">◈</span> Reporte Gerencial
+    </div>
+    <div class="nav-section">Configuración</div>
+    <div class="nav-item" onclick="showView('catalogos')">
+      <span class="nav-icon">⊟</span> Catálogos
+    </div>
+  </nav>
+  <div class="sidebar-footer">
+    <strong>Semana 23 · 2026</strong>
+    02 Jun — 08 Jun 2026
+  </div>
+</aside>
+
+<!-- ── MAIN ── -->
+<div class="main-wrap">
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-left">
+    <div class="topbar-title" id="topbarTitle">Dashboard Ejecutivo</div>
+    <div class="topbar-sub" id="topbarSub">Visión global de la semana en curso</div>
+  </div>
+  <div class="topbar-actions">
+    <span class="periodo-badge">Sem 23 · 02–08 Jun 2026 · ABIERTO</span>
+    <button class="btn btn-ghost btn-sm" onclick="showView('calculo')">+ Viaje</button>
+    <button class="btn btn-primary btn-sm" onclick="calcular()">⟳ Calcular</button>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW 1 — DASHBOARD
+══════════════════════════════════════════ -->
+<div class="view active" id="view-dashboard">
+
+  <!-- KPIs -->
+  <div class="kpi-strip">
+    <div class="kpi-card k-blue">
+      <div class="kpi-label">Bono total a pagar</div>
+      <div class="kpi-num" id="kpiTotal">$0</div>
+      <div class="kpi-delta up" id="kpiTotalDelta">↑ 3.2% vs sem. anterior</div>
+    </div>
+    <div class="kpi-card k-green">
+      <div class="kpi-label">Choferes con bono completo</div>
+      <div class="kpi-num" id="kpiCompletos">0</div>
+      <div class="kpi-sub" id="kpiCompletosOf">de <span id="kpiTotal2">0</span> choferes</div>
+    </div>
+    <div class="kpi-card k-orange">
+      <div class="kpi-label">Choferes en riesgo</div>
+      <div class="kpi-num" id="kpiRiesgo">0</div>
+      <div class="kpi-sub">con algún pilar en rojo</div>
+    </div>
+    <div class="kpi-card k-yellow">
+      <div class="kpi-label">Cumplimiento BPM promedio</div>
+      <div class="kpi-num" id="kpiCumpl">0%</div>
+      <div class="kpi-delta" id="kpiCumplDelta"></div>
+    </div>
+  </div>
+
+  <!-- Charts row -->
+  <div class="dash-grid">
+    <div class="chart-card">
+      <div class="chart-title">Tendencia de bono semanal <span>Últimas 8 semanas</span></div>
+      <svg id="chartBar" width="100%" viewBox="0 0 440 160" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Cumplimiento por pilar BPM <span>Semana actual</span></div>
+      <div style="display:flex;align-items:center;gap:20px">
+        <svg id="chartDonut" width="140" height="140" viewBox="0 0 140 140"></svg>
+        <div id="donutLegend" style="flex:1;font-size:11px"></div>
+      </div>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Desempeño por zona <span>Bono total y cumplimiento</span></div>
+      <svg id="chartZona" width="100%" viewBox="0 0 440 140" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <div class="chart-card">
+      <div class="chart-title">Top 5 choferes <span>Mayor bono esta semana</span></div>
+      <div id="ranking"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW 2 — CÁLCULO SEMANAL
+══════════════════════════════════════════ -->
+<div class="view" id="view-calculo">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">Cálculo Semanal</div>
+      <div class="section-sub">Carga viajes o captura manualmente, luego presiona Calcular</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost" onclick="document.getElementById('fileInput').click()">
+        ↑ Cargar Excel
+      </button>
+      <button class="btn btn-primary" onclick="openViajeModal()">+ Viaje Manual</button>
+      <button class="btn btn-accent" onclick="calcular()">⟳ Calcular</button>
+    </div>
+  </div>
+
+  <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" onchange="loadExcel(event)">
+
+  <!-- Upload zone -->
+  <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()"
+       ondragover="event.preventDefault();this.classList.add('dragover')"
+       ondragleave="this.classList.remove('dragover')"
+       ondrop="handleDrop(event)">
+    <div style="font-size:28px;margin-bottom:8px">↑</div>
+    <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;margin-bottom:4px">Arrastra tu archivo Excel aquí</div>
+    <div>o haz clic para seleccionar · .xlsx .xls .csv</div>
+    <div style="margin-top:8px;font-size:10px;color:#aaa">Columnas esperadas: Chofer · Ruta · KM · Unidad · Fecha</div>
+  </div>
+
+  <div style="display:flex;align-items:center;gap:12px;margin:16px 0">
+    <div style="flex:1;height:1px;background:var(--border)"></div>
+    <div style="font-size:11px;color:var(--muted)">o viajes capturados manualmente</div>
+    <div style="flex:1;height:1px;background:var(--border)"></div>
+  </div>
+
+  <!-- Viajes list -->
+  <div id="viajesList"></div>
+
+  <div style="margin-top:16px;display:flex;justify-content:space-between;align-items:center">
+    <div style="font-size:11px;color:var(--muted)" id="viajesCount"></div>
+    <button class="btn btn-accent" onclick="calcular()">⟳ Calcular compensación</button>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW 3 — RESULTADOS
+══════════════════════════════════════════ -->
+<div class="view" id="view-resultados">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">Resultados — Semana 23</div>
+      <div class="section-sub">Haz clic en un chofer para ver el desglose completo</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <div class="search-wrap">
+        <svg width="13" height="13" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+        <input type="text" placeholder="Buscar chofer…" oninput="filterResultados(this.value)">
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="calcular()">⟳ Recalcular</button>
+      <button class="btn btn-green btn-sm" onclick="generarCSV()">↓ Generar CSV → SAP</button>
+    </div>
+  </div>
+
+  <div id="resultadosWrap">
+    <div class="empty-state">
+      <div class="big">⊙</div>
+      <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:8px">Sin resultados aún</div>
+      <div>Carga los viajes y presiona <strong>Calcular</strong></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══════════════════════════════════════════
+     VIEW 4 — REPORTE GERENCIAL
+══════════════════════════════════════════ -->
+<div class="view" id="view-gerencial">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">Reporte Gerencial</div>
+      <div class="section-sub">Panorama ejecutivo · Semana 23 · UN Península</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost btn-sm">↓ Exportar PDF</button>
+    </div>
+  </div>
+
+  <!-- KPI top gerencial -->
+  <div class="kpi-strip" style="grid-template-columns:repeat(4,1fr);margin-bottom:24px">
+    <div class="kpi-card k-blue">
+      <div class="kpi-label">Erogación semanal</div>
+      <div class="kpi-num" id="gKpi1">$0</div>
+      <div class="kpi-delta up">↑ 3.2% vs sem. ant.</div>
+    </div>
+    <div class="kpi-card k-green">
+      <div class="kpi-label">Eficiencia de flota</div>
+      <div class="kpi-num" id="gKpi2">0%</div>
+      <div class="kpi-sub">choferes con bono ≥ 80%</div>
+    </div>
+    <div class="kpi-card k-orange">
+      <div class="kpi-label">Ahorro vs Excel manual</div>
+      <div class="kpi-num">$0</div>
+      <div class="kpi-sub">errores evitados (est.)</div>
+    </div>
+    <div class="kpi-card k-yellow">
+      <div class="kpi-label">Viajes procesados</div>
+      <div class="kpi-num" id="gKpi4">0</div>
+      <div class="kpi-sub">esta semana</div>
+    </div>
+  </div>
+
+  <div class="dash-grid">
+    <!-- Tendencia 8 semanas -->
+    <div class="chart-card">
+      <div class="chart-title">Costo de compensación variable <span>Últimas 8 semanas (MXN)</span></div>
+      <svg id="gChartBar" width="100%" viewBox="0 0 440 160" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <!-- Radar pilares -->
+    <div class="chart-card">
+      <div class="chart-title">Radar de cumplimiento BPM <span>Por pilar</span></div>
+      <svg id="gChartRadar" width="100%" viewBox="0 0 300 220" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <!-- Zona ranking -->
+    <div class="chart-card">
+      <div class="chart-title">Desempeño por zona <span>Bono promedio por chofer</span></div>
+      <svg id="gChartZona" width="100%" viewBox="0 0 440 160" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+    <!-- Alertas -->
+    <div class="chart-card">
+      <div class="chart-title">Alertas operativas <span>Acción requerida</span></div>
+      <div id="gAlertas"></div>
+    </div>
+    <!-- Bottom full: tabla bottom 5 -->
+    <div class="chart-card dash-full">
+      <div class="chart-title">Choferes en atención <span>Cumplimiento BPM &lt; 60%</span></div>
+      <div id="gBottom5"></div>
+    </div>
+  </div>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════
+     VIEW 5 — CATÁLOGOS
+══════════════════════════════════════════ -->
+<div class="view" id="view-catalogos">
+
+  <div class="section-header">
+    <div>
+      <div class="section-title">Catálogos y Tabuladores</div>
+      <div class="section-sub">Edita las tablas — el motor de cálculo usará estos valores al presionar Calcular</div>
+    </div>
+    <div style="display:flex;gap:10px">
+      <button class="btn btn-ghost btn-sm" onclick="resetCatalogos()">↺ Restaurar defaults</button>
+      <button class="btn btn-primary btn-sm" onclick="guardarCatalogos()">✓ Guardar cambios</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="catTabs">
+    <div class="tab active" onclick="switchCatTab('granjas')">Granjas y Zonas</div>
+    <div class="tab" onclick="switchCatTab('tabulador')">Tabulador por Zona</div>
+    <div class="tab" onclick="switchCatTab('viajes_cat')">Viajes Registrados</div>
+  </div>
+
+  <!-- TAB: GRANJAS -->
+  <div id="cat-granjas">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:11px;color:var(--muted)"><span id="granjasCount"></span> granjas en catálogo</div>
+      <button class="btn btn-primary btn-sm" onclick="addGranja()">+ Granja</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>Granja</th>
+          <th>Coordenadas</th>
+          <th style="text-align:center">KM Redondos</th>
+          <th style="text-align:center">Zona</th>
+          <th style="text-align:center">Acciones</th>
+        </tr></thead>
+        <tbody id="granjasBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB: TABULADOR -->
+  <div id="cat-tabulador" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:11px;color:var(--muted)">Importe por zona — Sencillo (S) y Full (F)</div>
+      <button class="btn btn-primary btn-sm" onclick="addZona()">+ Zona</button>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px">
+      <div class="table-wrap">
+        <table>
+          <thead><tr>
+            <th style="text-align:center">Zona</th>
+            <th style="text-align:center">KM ref.</th>
+            <th style="text-align:center">SENCILLO ($)</th>
+            <th style="text-align:center">FULL ($)</th>
+            <th style="text-align:center">Acc.</th>
+          </tr></thead>
+          <tbody id="tabuladorBody"></tbody>
+        </table>
+      </div>
+      <div>
+        <div class="chart-card" style="margin-bottom:16px">
+          <div class="chart-title">Importe por zona <span>Sencillo vs Full</span></div>
+          <svg id="tabChart" width="100%" viewBox="0 0 320 200" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">BPM — Indicadores <span>Planta Alimentos</span></div>
+          <div id="bpmIndicadores"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB: VIAJES REGISTRADOS -->
+  <div id="cat-viajes_cat" style="display:none">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+      <div style="font-size:11px;color:var(--muted)" id="viajesCatCount"></div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="document.getElementById('fileInputCat').click()">↑ Importar Excel</button>
+        <button class="btn btn-primary btn-sm" onclick="openViajeModal()">+ Viaje</button>
+      </div>
+    </div>
+    <input type="file" id="fileInputCat" accept=".xlsx,.xls,.csv" style="display:none" onchange="loadExcel(event)">
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          <th>N° Empleado</th>
+          <th>Nombre Empleado</th>
+          <th style="text-align:center">Semana</th>
+          <th>Fecha</th>
+          <th>Folio</th>
+          <th>N° Unidad</th>
+          <th style="text-align:center">Tipo</th>
+          <th>Granja</th>
+          <th style="text-align:right">$Importe</th>
+          <th style="text-align:center">Acc.</th>
+        </tr></thead>
+        <tbody id="viajesCatBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+</div>
+
+</div><!-- /main-wrap -->
+</div><!-- /app -->
+
+<!-- ── PANEL DETALLE CHOFER ── -->
+<div class="panel-overlay" id="panelOverlay" onclick="closePanelBackdrop(event)">
+  <div class="side-panel" id="sidePanel">
+    <div class="panel-head">
+      <h3 id="panelName">Detalle Chofer</h3>
+      <button class="close-btn" onclick="closePanel()">×</button>
+    </div>
+    <div class="panel-body" id="panelBody"></div>
+  </div>
+</div>
+
+<!-- ── MODAL VIAJE ── -->
+<div class="modal-overlay" id="viajeModal" onclick="closeViajeBackdrop(event)">
+  <div class="modal">
+    <button class="close-btn" onclick="closeViajeModal()" style="position:absolute;top:16px;right:16px;background:none;border:none;font-size:18px;cursor:pointer;color:var(--muted)">×</button>
+    <h2>Registrar Viaje</h2>
+    <div class="form-grid">
+      <div class="form-group">
+        <label>Chofer</label>
+        <select id="vChofer"></select>
+      </div>
+      <div class="form-group">
+        <label>Fecha</label>
+        <input type="date" id="vFecha">
+      </div>
+      <div class="form-group full">
+        <label>Ruta / Destino</label>
+        <select id="vRuta"></select>
+      </div>
+      <div class="form-group">
+        <label>KM recorridos</label>
+        <input type="number" id="vKm" placeholder="Calculado automático">
+      </div>
+      <div class="form-group">
+        <label>Tipo unidad</label>
+        <select id="vUnidad">
+          <option value="torton">Torton</option>
+          <option value="sencillo">Sencillo</option>
+          <option value="full">Full</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Tipo viaje</label>
+        <select id="vTipo">
+          <option value="pva_ppa">PVA-PPA (Pollo Vivo)</option>
+          <option value="pvc_cedis">PVC-CEDIS (CEDIS)</option>
+          <option value="incubadora">Incubadora</option>
+          <option value="engorda">Engorda</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Maniobra</label>
+        <select id="vManiobra">
+          <option value="ninguna">Ninguna</option>
+          <option value="torton">Maniobra Torton</option>
+          <option value="remolque_pollito">Remolque Pollito</option>
+          <option value="remolque_huevo">Remolque Huevo</option>
+          <option value="movedor">Movedor</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Confort aves (hrs)</label>
+        <input type="number" id="vConfort" placeholder="0" min="0">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeViajeModal()">Cancelar</button>
+      <button class="btn btn-primary" onclick="guardarViaje()">Guardar Viaje</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── CALC OVERLAY ── -->
+<div class="calc-overlay" id="calcOverlay">
+  <div class="calc-box">
+    <h3>Calculando compensación…</h3>
+    <div class="calc-steps" id="calcSteps">
+      <div class="calc-step" id="cs1">Validando viajes y operadores</div>
+      <div class="calc-step" id="cs2">Aplicando tabuladores de zona</div>
+      <div class="calc-step" id="cs3">Calculando comisiones por viaje</div>
+      <div class="calc-step" id="cs4">Evaluando pilares BPM</div>
+      <div class="calc-step" id="cs5">Aplicando maniobras y confort</div>
+      <div class="calc-step" id="cs6">Generando resumen por empleado</div>
+    </div>
+    <div class="calc-spinner">
+      <div class="dot-spin"></div>
+      <div class="dot-spin"></div>
+      <div class="dot-spin"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════════════════════════
+   DATOS DE PRUEBA
+════════════════════════════════════════════════════ */
+const CHOFERES = [
+  {id:1, num:'CHF-001', nombre:'Mario Cervantes',    unidad:'Tractocamión', zona:'Norte'},
+  {id:2, num:'CHF-002', nombre:'Eduardo Núñez',      unidad:'Tractocamión', zona:'Sureste'},
+  {id:3, num:'CHF-003', nombre:'José Luis Aguilar',  unidad:'Torton',       zona:'Occidente'},
+  {id:4, num:'CHF-004', nombre:'Manuel Ortiz',       unidad:'Tractocamión', zona:'Sureste'},
+  {id:5, num:'CHF-005', nombre:'Hugo Martínez',      unidad:'Torton',       zona:'Norte'},
+  {id:6, num:'CHF-006', nombre:'Ricardo Solís',      unidad:'Tractocamión', zona:'Centro'},
+  {id:7, num:'CHF-007', nombre:'Antonio Vásquez',    unidad:'Torton',       zona:'Sureste'},
+  {id:8, num:'CHF-008', nombre:'Jorge Iván Castro',  unidad:'Torton',       zona:'Norte'},
+  {id:9, num:'CHF-009', nombre:'Roberto Méndez',     unidad:'Tractocamión', zona:'Bajío'},
+  {id:10,num:'CHF-010', nombre:'Alejandro Reyes',    unidad:'Torton',       zona:'Noreste'},
+  {id:11,num:'CHF-011', nombre:'Felipe Gutiérrez',   unidad:'Tractocamión', zona:'Norte'},
+  {id:12,num:'CHF-012', nombre:'Carlos Palomino',    unidad:'Torton',       zona:'Occidente'},
+];
+
+const RUTAS_PVA = [
+  {nombre:'Mérida – Mérida',          km:60,  tipo:'pva_ppa'},
+  {nombre:'Mérida – Campeche',        km:155, tipo:'pva_ppa'},
+  {nombre:'Mérida – Noh Bec/Cancún',  km:330, tipo:'pva_ppa'},
+  {nombre:'Mérida – Cd. del Carmen',  km:360, tipo:'pva_ppa'},
+  {nombre:'Mérida – Chetumal',        km:401, tipo:'pva_ppa'},
+  {nombre:'Mérida – CEDIS Mérida',    km:184, tipo:'pvc_cedis'},
+  {nombre:'Mérida – CEDIS Tekax',     km:344, tipo:'pvc_cedis'},
+  {nombre:'Mérida – CEDIS Tizimín',   km:372, tipo:'pvc_cedis'},
+  {nombre:'Mérida – CEDIS Campeche',  km:392, tipo:'pvc_cedis'},
+  {nombre:'Mérida – CEDIS Cancún',    km:764, tipo:'pvc_cedis'},
+  {nombre:'Mérida – CEDIS Chetumal',  km:852, tipo:'pvc_cedis'},
+  {nombre:'Incubadora Mérida',        km:19,  tipo:'incubadora'},
+  {nombre:'Incubadora 42 Sur',        km:19,  tipo:'incubadora'},
+  {nombre:'Incubadora Kanasin',       km:40,  tipo:'incubadora'},
+];
+
+// Tabuladores reales
+const TAB_PVA = {
+  torton:   [{max:80,v:183},{max:155,v:354},{max:330,v:755},{max:360,v:823},{max:999,v:917}],
+  sencillo: [{max:80,v:229},{max:155,v:443},{max:330,v:944},{max:360,v:1029},{max:999,v:1146}],
+  full:     [{max:80,v:274},{max:155,v:532},{max:330,v:1132},{max:360,v:1235},{max:999,v:1376}],
+};
+const TAB_CEDIS = {
+  torton:   [{max:184,v:185.2},{max:344,v:346.2},{max:372,v:374.4},{max:392,v:394.6},{max:764,v:769},{max:852,v:857.6},{max:999,v:905.9}],
+  sencillo: [{max:184,v:231.6},{max:344,v:433},{max:372,v:468.2},{max:392,v:493.4},{max:764,v:961.6},{max:852,v:1072.4},{max:999,v:1132.8}],
+  full:     [{max:184,v:277.8},{max:344,v:519.3},{max:372,v:561.6},{max:392,v:591.8},{max:764,v:1153.4},{max:852,v:1286.3},{max:999,v:1359}],
+};
+const TAB_INC = {torton:104.22, sencillo:104.22, full:400};
+const TAB_MANIOBRA = {torton:160, remolque_pollito:210, remolque_huevo:315, movedor:315, ninguna:0};
+const TAB_CONFORT = {torton:[{max:2,v:169},{max:4,v:328},{max:99,v:849}], sencillo:[{max:2,v:213},{max:4,v:411},{max:99,v:1061}], full:[{max:2,v:254},{max:4,v:493},{max:99,v:1274}]};
+const BPM_PVA = 2750;
+const BPM_CEDIS = 2600;
+
+// Viajes pre-cargados
+let VIAJES = [
+  {id:1, choferId:1, fecha:'2026-06-03', ruta:'Mérida – Chetumal',       km:401, unidad:'full',     tipo:'pva_ppa', maniobra:'remolque_pollito', confort:0},
+  {id:2, choferId:1, fecha:'2026-06-05', ruta:'Mérida – Cd. del Carmen', km:360, unidad:'full',     tipo:'pva_ppa', maniobra:'ninguna',          confort:3},
+  {id:3, choferId:2, fecha:'2026-06-02', ruta:'Mérida – Noh Bec/Cancún', km:330, unidad:'sencillo', tipo:'pva_ppa', maniobra:'remolque_pollito', confort:0},
+  {id:4, choferId:2, fecha:'2026-06-04', ruta:'Mérida – Campeche',       km:155, unidad:'sencillo', tipo:'pva_ppa', maniobra:'ninguna',          confort:0},
+  {id:5, choferId:2, fecha:'2026-06-06', ruta:'Mérida – Chetumal',       km:401, unidad:'sencillo', tipo:'pva_ppa', maniobra:'remolque_pollito', confort:2},
+  {id:6, choferId:3, fecha:'2026-06-02', ruta:'Mérida – CEDIS Cancún',   km:764, unidad:'torton',   tipo:'pvc_cedis',maniobra:'ninguna',         confort:0},
+  {id:7, choferId:3, fecha:'2026-06-05', ruta:'Mérida – CEDIS Chetumal', km:852, unidad:'torton',   tipo:'pvc_cedis',maniobra:'torton',          confort:0},
+  {id:8, choferId:4, fecha:'2026-06-03', ruta:'Mérida – Cd. del Carmen', km:360, unidad:'full',     tipo:'pva_ppa', maniobra:'remolque_pollito', confort:0},
+  {id:9, choferId:4, fecha:'2026-06-06', ruta:'Mérida – Noh Bec/Cancún', km:330, unidad:'full',     tipo:'pva_ppa', maniobra:'remolque_pollito', confort:4.5},
+  {id:10,choferId:5, fecha:'2026-06-02', ruta:'Mérida – Campeche',       km:155, unidad:'torton',   tipo:'pva_ppa', maniobra:'ninguna',          confort:0},
+  {id:11,choferId:5, fecha:'2026-06-04', ruta:'Mérida – Mérida',         km:60,  unidad:'torton',   tipo:'pva_ppa', maniobra:'movedor',          confort:0},
+  {id:12,choferId:6, fecha:'2026-06-03', ruta:'Mérida – CEDIS Tekax',    km:344, unidad:'sencillo', tipo:'pvc_cedis',maniobra:'ninguna',         confort:0},
+  {id:13,choferId:7, fecha:'2026-06-04', ruta:'Mérida – CEDIS Tizimín',  km:372, unidad:'torton',   tipo:'pvc_cedis',maniobra:'torton',          confort:0},
+  {id:14,choferId:8, fecha:'2026-06-02', ruta:'Mérida – Chetumal',       km:401, unidad:'torton',   tipo:'pva_ppa', maniobra:'ninguna',          confort:2},
+  {id:15,choferId:9, fecha:'2026-06-05', ruta:'Mérida – CEDIS Campeche', km:392, unidad:'full',     tipo:'pvc_cedis',maniobra:'ninguna',         confort:0},
+  {id:16,choferId:10,fecha:'2026-06-03', ruta:'Mérida – Noh Bec/Cancún', km:330, unidad:'torton',   tipo:'pva_ppa', maniobra:'remolque_pollito', confort:0},
+  {id:17,choferId:11,fecha:'2026-06-04', ruta:'Incubadora Kanasin',       km:40,  unidad:'sencillo', tipo:'incubadora',maniobra:'ninguna',       confort:0},
+  {id:18,choferId:12,fecha:'2026-06-06', ruta:'Mérida – Campeche',       km:155, unidad:'torton',   tipo:'pva_ppa', maniobra:'ninguna',          confort:0},
+];
+let nextViajeId = 19;
+
+// BPM mock per chofer (% cumplimiento por pilar)
+const BPM_DATA = {
+  1: {accidentabilidad:100,productividad:95, combustible:92, titularidad:100},
+  2: {accidentabilidad:100,productividad:100,combustible:88, titularidad:100},
+  3: {accidentabilidad:80, productividad:90, combustible:95, titularidad:100},
+  4: {accidentabilidad:100,productividad:85, combustible:100,titularidad:100},
+  5: {accidentabilidad:60, productividad:95, combustible:78, titularidad:80},
+  6: {accidentabilidad:40, productividad:70, combustible:55, titularidad:60},
+  7: {accidentabilidad:100,productividad:100,combustible:100,titularidad:100},
+  8: {accidentabilidad:80, productividad:90, combustible:85, titularidad:100},
+  9: {accidentabilidad:100,productividad:95, combustible:90, titularidad:100},
+  10:{accidentabilidad:60, productividad:80, combustible:70, titularidad:80},
+  11:{accidentabilidad:100,productividad:100,combustible:95, titularidad:100},
+  12:{accidentabilidad:20, productividad:50, combustible:40, titularidad:60},
+};
+
+const HIST_SEMANAS = ['S16','S17','S18','S19','S20','S21','S22','S23'];
+const HIST_BONOS   = [41200,44800,38900,47200,43500,49100,45800,0];
+
+let RESULTADOS = [];
+let calculado = false;
+
+/* ════════════════════════════════════════════════════
+   MOTOR DE CÁLCULO
+════════════════════════════════════════════════════ */
+function getComision(tipo, unidad, km){
+  let tab;
+  if(tipo==='pva_ppa'||tipo==='engorda') tab = TAB_PVA[unidad];
+  else if(tipo==='pvc_cedis') tab = TAB_CEDIS[unidad];
+  else if(tipo==='incubadora'){
+    return TAB_INC[unidad]||104.22;
+  }
+  if(!tab) return 0;
+  for(const t of tab){ if(km<=t.max) return t.v; }
+  return tab[tab.length-1].v;
+}
+
+function getConfort(unidad, hrs){
+  if(!hrs||hrs<=0) return 0;
+  const tab = TAB_CONFORT[unidad]||TAB_CONFORT['torton'];
+  for(const t of tab){ if(hrs<=t.max) return t.v; }
+  return tab[tab.length-1].v;
+}
+
+function calcBPM(choferId, tipo){
+  const bpm = BPM_DATA[choferId]||{accidentabilidad:80,productividad:80,combustible:80,titularidad:80};
+  const base = (tipo==='pvc_cedis') ? BPM_CEDIS : BPM_PVA;
+  const pesos = {accidentabilidad:.38, productividad:.24, combustible:.38};
+  // titularidad ponderada dentro de productividad en este demo
+  const pct = (bpm.accidentabilidad*.38 + bpm.productividad*.24 + bpm.combustible*.38)/100;
+  // 1 falta = 0
+  if(bpm.accidentabilidad<50 || bpm.productividad<50) return {monto:0, pct:0, bpm};
+  return {monto: Math.round(base * pct), pct: Math.round(pct*100), bpm};
+}
+
+function calcularMotor(){
+  const byChofer = {};
+  VIAJES.forEach(v=>{
+    if(!byChofer[v.choferId]) byChofer[v.choferId]={viajes:[], kmTotal:0};
+    byChofer[v.choferId].viajes.push(v);
+    byChofer[v.choferId].kmTotal += v.km;
+  });
+
+  RESULTADOS = CHOFERES.filter(c=>byChofer[c.id]).map(c=>{
+    const grupo = byChofer[c.id];
+    let comisionViajes=0, maniobras=0, confort=0;
+    const desglose=[];
+
+    grupo.viajes.forEach(v=>{
+      const com = getComision(v.tipo, v.unidad, v.km);
+      const man = TAB_MANIOBRA[v.maniobra]||0;
+      const conf = getConfort(v.unidad, v.confort||0);
+      comisionViajes += com;
+      maniobras += man;
+      confort += conf;
+      desglose.push({...v, comision:com, maniobra_monto:man, confort_monto:conf});
+    });
+
+    const bpmResult = calcBPM(c.id, grupo.viajes[0]?.tipo||'pva_ppa');
+    const total = comisionViajes + maniobras + confort + bpmResult.monto;
+    const maxBPM = grupo.viajes[0]?.tipo==='pvc_cedis' ? BPM_CEDIS : BPM_PVA;
+
+    return {
+      ...c,
+      viajes: grupo.viajes.length,
+      kmTotal: grupo.kmTotal,
+      comisionViajes,
+      maniobras,
+      confort,
+      bpm: bpmResult.monto,
+      bpmPct: bpmResult.pct,
+      bpmData: bpmResult.bpm,
+      maxBPM,
+      total,
+      desglose,
+      estado: bpmResult.pct >= 80 ? 'completo' : bpmResult.pct >= 50 ? 'parcial' : 'riesgo',
+    };
+  });
+
+  HIST_BONOS[7] = RESULTADOS.reduce((s,r)=>s+r.total,0);
+  calculado = true;
+}
+
+/* ════════════════════════════════════════════════════
+   UI — NAVEGACIÓN
+════════════════════════════════════════════════════ */
+const VIEW_META = {
+  dashboard:  {title:'Dashboard Ejecutivo',    sub:'Visión global de la semana en curso'},
+  calculo:    {title:'Cálculo Semanal',         sub:'Carga y captura de viajes'},
+  resultados: {title:'Resultados Detallados',   sub:'Compensación calculada por chofer'},
+  gerencial:  {title:'Reporte Gerencial',       sub:'Panorama ejecutivo para dirección'},
+  catalogos:  {title:'Catálogos y Tabuladores',  sub:'Granjas, zonas, tabuladores y viajes editables'},
+};
+
+function showView(id){
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('view-'+id).classList.add('active');
+  document.querySelector(`.nav-item[onclick="showView('${id}')"]`).classList.add('active');
+  document.getElementById('topbarTitle').textContent = VIEW_META[id].title;
+  document.getElementById('topbarSub').textContent   = VIEW_META[id].sub;
+  if(id==='dashboard')  renderDashboard();
+  if(id==='calculo')    renderViajes();
+  if(id==='resultados') renderResultados();
+  if(id==='gerencial')  renderGerencial();
+  if(id==='catalogos')  renderCatalogos();
+  if(id==='calculo')    renderViajes(); // refresh from VIAJES_CAT
+}
+
+/* ════════════════════════════════════════════════════
+   CALCULAR — animación
+════════════════════════════════════════════════════ */
+function calcular(){
+  const ov = document.getElementById('calcOverlay');
+  ov.classList.add('show');
+  const steps = ['cs1','cs2','cs3','cs4','cs5','cs6'];
+  steps.forEach(s=>document.getElementById(s).classList.remove('done'));
+  let i=0;
+  const iv = setInterval(()=>{
+    if(i<steps.length){
+      document.getElementById(steps[i]).classList.add('done');
+      i++;
+    } else {
+      clearInterval(iv);
+      calcularMotor();
+      setTimeout(()=>{
+        ov.classList.remove('show');
+        showView('resultados');
+        updateDashKPIs();
+      },500);
+    }
+  },350);
+}
+
+/* ════════════════════════════════════════════════════
+   VIEW 2 — VIAJES
+════════════════════════════════════════════════════ */
+function renderViajes(){
+  // Vista 2 opera sobre VIAJES_CAT — fuente única de verdad
+  const wrap = document.getElementById('viajesList');
+  document.getElementById('viajesCount').textContent = `${VIAJES_CAT.length} viajes registrados esta semana`;
+  document.getElementById('viajesBadge').textContent = VIAJES_CAT.length;
+  if(!VIAJES_CAT.length){
+    wrap.innerHTML='<div class="empty-state"><div class="big">✈</div><div>No hay viajes. Agrega manualmente o carga un Excel.</div></div>';
+    return;
+  }
+  const granjaOpts = GRANJAS.map(g=>`<option value="${g.granja}">${g.granja} (Z${g.zona})</option>`).join('');
+  wrap.innerHTML = VIAJES_CAT.map((v,i)=>{
+    const imp = getComisionPlanta(v.granja, v.tipo);
+    return `<div class="viaje-card">
+      <div style="min-width:140px">
+        <div style="font-family:'Syne',sans-serif;font-size:12px;font-weight:700">${v.nombre.split(' ').slice(0,2).join(' ')}</div>
+        <div style="font-size:10px;color:var(--muted)">${v.numEmp} · ${v.fecha}</div>
+      </div>
+      <div style="flex:1">
+        <select onchange="VIAJES_CAT[${i}].granja=this.value;renderViajes()"
+          style="font-family:'DM Mono',monospace;font-size:12px;border:1.5px solid var(--border);padding:5px 8px;border-radius:4px;background:#fff;max-width:200px">
+          ${GRANJAS.map(g=>`<option value="${g.granja}" ${v.granja===g.granja?'selected':''}>${g.granja}</option>`).join('')}
+        </select>
+      </div>
+      <div style="display:flex;gap:6px;align-items:center">
+        <select onchange="VIAJES_CAT[${i}].tipo=this.value;renderViajes()"
+          style="font-family:'DM Mono',monospace;font-size:11px;border:1.5px solid var(--border);padding:5px 8px;border-radius:4px;background:#fff">
+          <option value="S" ${v.tipo==='S'?'selected':''}>Sencillo</option>
+          <option value="F" ${v.tipo==='F'?'selected':''}>Full</option>
+        </select>
+        <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:13px;color:var(--blue);min-width:72px;text-align:right">$${imp.toLocaleString('es-MX')}</span>
+      </div>
+      <span class="badge badge-blue" style="font-size:9px">S${v.semana}</span>
+      <button onclick="VIAJES_CAT.splice(${i},1);renderViajes()"
+        style="background:none;border:1.5px solid var(--border);color:var(--accent);padding:5px 9px;border-radius:4px;cursor:pointer;font-size:12px;margin-left:4px">✕</button>
+    </div>`;
+  }).join('');
+}
+
+function eliminarViaje(id){
+  VIAJES_CAT.splice(id,1);
+  renderViajes();
+}
+
+/* ── MODAL VIAJE ── */
+function openViajeModal(){
+  const sel = document.getElementById('vChofer');
+  // Use unique employees from VIAJES_CAT + fallback to CHOFERES
+  const empMap = new Map(VIAJES_CAT.map(v=>[v.numEmp, v.nombre]));
+  CHOFERES.forEach(c=>empMap.set(c.num||c.id, c.nombre));
+  sel.innerHTML = [...empMap.entries()].map(([num, nom])=>`<option value="${num}">${nom} (${num})</option>`).join('');
+
+  const rSel = document.getElementById('vRuta');
+  rSel.innerHTML = GRANJAS.map(g=>`<option value="${g.granja}" data-km="${g.km||0}" data-tipo="engorda">${g.granja} (Z${g.zona})</option>`).join('');
+  rSel.onchange = ()=>{
+    const opt = rSel.selectedOptions[0];
+    document.getElementById('vKm').value = opt.dataset.km||'';
+  };
+  rSel.dispatchEvent(new Event('change'));
+  document.getElementById('vFecha').value = '2026-06-07';
+  document.getElementById('viajeModal').classList.add('open');
+}
+function closeViajeModal(){ document.getElementById('viajeModal').classList.remove('open'); }
+function closeViajeBackdrop(e){ if(e.target===document.getElementById('viajeModal')) closeViajeModal(); }
+
+function guardarViaje(){
+  const granja   = document.getElementById('vRuta').value;
+  const tipo     = document.getElementById('vUnidad').value==='full'||document.getElementById('vTipo').value==='full'?'F':'S';
+  const fecha    = document.getElementById('vFecha').value;
+  // Get nombre from chofer select
+  const chSel    = document.getElementById('vChofer');
+  const nombreChofer = chSel.options[chSel.selectedIndex]?.text.split(' (')[0]||'CHOFER';
+  const numEmp   = chSel.value;
+  VIAJES_CAT.push({
+    numEmp, nombre: nombreChofer,
+    semana: 23, fecha, folio: 'MANUAL-'+Date.now().toString().slice(-4),
+    unidad: 'UNIDAD', tipo, granja, importe: null
+  });
+  closeViajeModal();
+  renderViajes();
+  // also sync catalogos tab if open
+  if(currentCatTab==='viajes_cat') renderViajesCatTable();
+}
+
+/* ── EXCEL IMPORT ── */
+function loadExcel(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => parseExcel(ev.target.result);
+  reader.readAsArrayBuffer(file);
+}
+function handleDrop(e){
+  e.preventDefault();
+  document.getElementById('uploadZone').classList.remove('dragover');
+  const file = e.dataTransfer.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => parseExcel(ev.target.result);
+  reader.readAsArrayBuffer(file);
+}
+function parseExcel(buf){
+  const wb = XLSX.read(buf,{type:'array'});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  const rows = XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  let imported = 0;
+  // Detect format: Planta Alimentos (col0=N°Empleado) vs layout genérico (col0=Chofer)
+  const header0 = String(rows[0]?.[0]||'').toLowerCase();
+  const isPlanta = header0.includes('empleado') || header0.includes('n°');
+  rows.slice(1).forEach(r=>{
+    if(isPlanta){
+      // Planta Alimentos format: numEmp, nombre, semana, fecha, folio, unidad, tipo, granja, importe
+      const numEmp = String(r[0]||'').trim();
+      const nombre = String(r[1]||'').trim();
+      if(!numEmp||!nombre) return;
+      const semana = +r[2]||23;
+      const fecha  = r[3] ? String(r[3]).slice(0,10) : '2026-06-07';
+      const folio  = String(r[4]||'').trim();
+      const unidad = String(r[5]||'').trim();
+      const tipo   = String(r[6]||'S').trim().toUpperCase()==='F'?'F':'S';
+      const granja = String(r[7]||'').trim();
+      VIAJES_CAT.push({numEmp, nombre, semana, fecha, folio, unidad, tipo, granja, importe:null});
+      imported++;
+    } else {
+      // Layout genérico: nombre, granja, km, unidad, tipo, maniobra, confort, fecha, numEmp
+      const nombre = String(r[0]||'').trim();
+      const granja = String(r[1]||'').trim();
+      const tipo   = String(r[3]||'S').toLowerCase().startsWith('f')?'F':'S';
+      const fecha  = r[7]||'2026-06-07';
+      const numEmp = String(r[8]||nombre.replace(/\s/g,'')).trim();
+      if(!nombre) return;
+      VIAJES_CAT.push({numEmp, nombre, semana:23, fecha:String(fecha).slice(0,10), folio:'IMP-'+imported, unidad:'UNIDAD', tipo, granja:granja||'MOVER', importe:null});
+      imported++;
+    }
+  });
+  alert("✓ " + imported + " viajes importados desde Excel");
+  renderViajes();
+  if(currentCatTab==="viajes_cat") renderViajesCatTable();
+}
+
+/* ════════════════════════════════════════════════════
+   VIEW 3 — RESULTADOS
+════════════════════════════════════════════════════ */
+let resultQuery = '';
+function filterResultados(q){ resultQuery=q; renderResultados(); }
+
+function renderResultados(){
+  const wrap = document.getElementById('resultadosWrap');
+  if(!calculado||!RESULTADOS.length){
+    wrap.innerHTML=`<div class="empty-state"><div class="big">⊙</div><div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;margin-bottom:8px">Sin resultados aún</div><div>Carga los viajes y presiona <strong>Calcular</strong></div></div>`;
+    return;
+  }
+  const data = RESULTADOS.filter(r=>r.nombre.toLowerCase().includes(resultQuery.toLowerCase()));
+  const fmt = n=>'$'+Math.round(n).toLocaleString('es-MX');
+
+  wrap.innerHTML = `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>Chofer</th>
+      <th>Viajes</th>
+      <th>KM Total</th>
+      <th>Comisiones</th>
+      <th>Maniobras</th>
+      <th>Confort</th>
+      <th>BPM</th>
+      <th>% BPM</th>
+      <th>Total</th>
+      <th>Estado</th>
+    </tr></thead>
+    <tbody id="resultsTbody"></tbody>
+  </table></div>`;
+
+  const tbody = document.getElementById('resultsTbody');
+  const ACOLORS=['#e84c1e','#1B5FA8','#059669','#7c3aed','#d97706','#0891b2','#be185d','#16a34a','#dc2626','#9333ea','#0d9488','#b45309'];
+  data.forEach((r,i)=>{
+    const tr=document.createElement('tr');
+    tr.style.animationDelay=(i*30)+'ms';
+    tr.onclick=()=>openPanel(r);
+    const pillars=r.bpmData;
+    const ps=[
+      pillars.accidentabilidad>=80?'ok':pillars.accidentabilidad>=50?'warn':'fail',
+      pillars.productividad>=80?'ok':pillars.productividad>=50?'warn':'fail',
+      pillars.combustible>=80?'ok':pillars.combustible>=50?'warn':'fail',
+    ];
+    const badgeCls = r.estado==='completo'?'badge-green':r.estado==='parcial'?'badge-yellow':'badge-red';
+    const badgeTxt = r.estado==='completo'?'Completo':r.estado==='parcial'?'Parcial':'En riesgo';
+    tr.innerHTML=`
+      <td><div class="name-cell">
+        <div class="avatar" style="background:${ACOLORS[i%ACOLORS.length]}20;color:${ACOLORS[i%ACOLORS.length]}">${r.nombre.split(' ').map(x=>x[0]).slice(0,2).join('')}</div>
+        <div><div style="font-weight:500">${r.nombre}</div><div class="name-sub">${r.num} · ${r.unidad}</div></div>
+      </div></td>
+      <td style="text-align:center;font-family:'Syne',sans-serif;font-weight:700">${r.viajes}</td>
+      <td>${r.kmTotal.toLocaleString()} km</td>
+      <td>${fmt(r.comisionViajes)}</td>
+      <td>${r.maniobras>0?fmt(r.maniobras):'—'}</td>
+      <td>${r.confort>0?fmt(r.confort):'—'}</td>
+      <td>${fmt(r.bpm)}</td>
+      <td><div class="progress-wrap">
+        <div class="progress-bar"><div class="progress-fill" style="width:${r.bpmPct}%;background:${r.bpmPct>=80?'#16a34a':r.bpmPct>=50?'#d97706':'#e84c1e'}"></div></div>
+        <div class="progress-val" style="color:${r.bpmPct>=80?'#16a34a':r.bpmPct>=50?'#d97706':'#e84c1e'}">${r.bpmPct}%</div>
+      </div></td>
+      <td style="font-family:'Syne',sans-serif;font-weight:800;font-size:14px;color:var(--blue)">${fmt(r.total)}</td>
+      <td><span class="badge ${badgeCls}">${badgeTxt}</span></td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Summary row
+  const totalSum = data.reduce((s,r)=>s+r.total,0);
+  const sumTr=document.createElement('tr');
+  sumTr.style.background='var(--ink)';
+  sumTr.style.color='var(--paper)';
+  sumTr.innerHTML=`<td colspan="8" style="font-family:'Syne',sans-serif;font-weight:700;font-size:12px;letter-spacing:.1em;text-transform:uppercase;padding:14px 16px">TOTAL A NÓMINA — ${data.length} choferes</td>
+  <td style="font-family:'Syne',sans-serif;font-weight:800;font-size:16px;color:#F5A623;padding:14px 16px">${fmt(totalSum)}</td><td></td>`;
+  tbody.appendChild(sumTr);
+}
+
+/* ── GENERAR CSV ── */
+function generarCSV(){
+  if(!RESULTADOS.length){alert('Primero calcula la compensación');return;}
+  const rows=[['Num_Empleado','Num_Personal','Concepto_Nomina','Importe','Periodo','Descripcion']];
+  RESULTADOS.forEach(r=>{
+    if(r.comisionViajes>0) rows.push([r.num,'','1007',Math.round(r.comisionViajes),'202623',`Comision viajes S23`]);
+    if(r.maniobras>0)      rows.push([r.num,'','1007',Math.round(r.maniobras),'202623',`Maniobras S23`]);
+    if(r.confort>0)        rows.push([r.num,'','1059',Math.round(r.confort),'202623',`Confort aves S23`]);
+    if(r.bpm>0)            rows.push([r.num,'','1007',Math.round(r.bpm),'202623',`Bono BPM S23`]);
+  });
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='layout_SAP_TR_S23.csv';
+  a.click();
+}
+
+/* ════════════════════════════════════════════════════
+   PANEL DETALLE
+════════════════════════════════════════════════════ */
+function openPanel(r){
+  document.getElementById('panelName').textContent = r.nombre;
+  const fmt=n=>'$'+Math.round(n).toLocaleString('es-MX');
+  const body=document.getElementById('panelBody');
+  const pillars=r.bpmData||{};
+
+  body.innerHTML=`
+    <div class="panel-section">
+      <h4>Resumen de pago</h4>
+      <div class="detail-row"><span class="detail-label">Comisiones por viaje</span><span class="detail-val">${fmt(r.comisionViajes)}</span></div>
+      <div class="detail-row"><span class="detail-label">Maniobras</span><span class="detail-val">${fmt(r.maniobras)}</span></div>
+      <div class="detail-row"><span class="detail-label">Confort de aves</span><span class="detail-val">${fmt(r.confort)}</span></div>
+      <div class="detail-row"><span class="detail-label">Bono BPM (${r.bpmPct}%)</span><span class="detail-val">${fmt(r.bpm)}</span></div>
+      <div class="detail-row" style="font-weight:700"><span class="detail-label" style="color:var(--ink)">Total a nómina</span><span class="detail-val big">${fmt(r.total)}</span></div>
+    </div>
+
+    <div class="panel-section">
+      <h4>Pilares BPM</h4>
+      ${[
+        ['Accidentabilidad (38%)', pillars.accidentabilidad||0],
+        ['Productividad / Nivel servicio (24%)', pillars.productividad||0],
+        ['Rendimiento combustible (38%)', pillars.combustible||0],
+      ].map(([label,pct])=>`
+        <div class="detail-row">
+          <span class="detail-label">${label}</span>
+          <div class="progress-wrap" style="width:140px">
+            <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${pct>=80?'#16a34a':pct>=50?'#d97706':'#e84c1e'}"></div></div>
+            <div class="progress-val" style="color:${pct>=80?'#16a34a':pct>=50?'#d97706':'#e84c1e'}">${pct}%</div>
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="panel-section">
+      <h4>Desglose de viajes (${r.viajes})</h4>
+      ${(r.desglose||[]).map((v,i)=>`
+        <div style="background:${i%2?'#fff':'var(--paper)'};border:1px solid var(--border);border-radius:4px;padding:10px 14px;margin-bottom:6px;font-size:11px">
+          <div style="font-weight:700;margin-bottom:4px">${v.ruta}</div>
+          <div style="color:var(--muted);margin-bottom:6px">${v.fecha} · ${v.km} km · ${v.unidad}</div>
+          <div style="display:flex;gap:12px;flex-wrap:wrap">
+            <span>Comisión: <strong>$${Math.round(v.comision).toLocaleString()}</strong></span>
+            ${v.maniobra_monto>0?`<span>Maniobra: <strong>$${v.maniobra_monto}</strong></span>`:''}
+            ${v.confort_monto>0?`<span>Confort: <strong>$${Math.round(v.confort_monto).toLocaleString()}</strong></span>`:''}
+          </div>
+        </div>`).join('')}
+    </div>
+
+    <div class="panel-section">
+      <h4>Bitácora</h4>
+      <div style="font-size:11px;color:var(--muted)">
+        <div class="detail-row"><span>Cálculo generado</span><span>08 Jun 2026 · 09:14 · Sistema</span></div>
+        <div class="detail-row"><span>Revisado por</span><span>Pendiente autorización</span></div>
+        <div class="detail-row"><span>Concepto nómina</span><span style="font-weight:700;color:var(--ink)">1007 · Comisión Choferes</span></div>
+      </div>
+    </div>`;
+
+  document.getElementById('panelOverlay').classList.add('open');
+}
+function closePanel(){ document.getElementById('panelOverlay').classList.remove('open'); }
+function closePanelBackdrop(e){ if(e.target===document.getElementById('panelOverlay')) closePanel(); }
+
+/* ════════════════════════════════════════════════════
+   VIEW 1 — DASHBOARD CHARTS
+════════════════════════════════════════════════════ */
+function updateDashKPIs(){
+  if(!calculado) return;
+  const total = RESULTADOS.reduce((s,r)=>s+r.total,0);
+  const completos = RESULTADOS.filter(r=>r.estado==='completo').length;
+  const riesgo    = RESULTADOS.filter(r=>r.estado==='riesgo').length;
+  const avgCumpl  = Math.round(RESULTADOS.reduce((s,r)=>s+r.bpmPct,0)/RESULTADOS.length);
+  document.getElementById('kpiTotal').textContent = '$'+Math.round(total).toLocaleString('es-MX');
+  document.getElementById('kpiCompletos').textContent = completos;
+  document.getElementById('kpiTotal2').textContent = RESULTADOS.length;
+  document.getElementById('kpiRiesgo').textContent = riesgo;
+  document.getElementById('kpiCumpl').textContent = avgCumpl+'%';
+  document.getElementById('kpiCumplDelta').className='kpi-delta '+(avgCumpl>=80?'up':'down');
+  document.getElementById('kpiCumplDelta').textContent=(avgCumpl>=80?'↑':'↓')+' objetivo 80%';
+  document.getElementById('gKpi1').textContent='$'+Math.round(total).toLocaleString('es-MX');
+  document.getElementById('gKpi2').textContent=Math.round(completos/RESULTADOS.length*100)+'%';
+  document.getElementById('gKpi4').textContent=VIAJES.length;
+}
+
+function renderDashboard(){
+  updateDashKPIs();
+  drawBarChart('chartBar', HIST_SEMANAS, HIST_BONOS);
+  drawDonut();
+  drawZonaChart('chartZona');
+  drawRanking();
+}
+
+function drawBarChart(svgId, labels, values){
+  const svg=document.getElementById(svgId);
+  if(!svg) return;
+  const W=440,H=160,pad={t:10,b:30,l:50,r:10};
+  const max=Math.max(...values)*1.15||1;
+  const bw=Math.floor((W-pad.l-pad.r)/labels.length*0.55);
+  const gap=(W-pad.l-pad.r)/labels.length;
+  let out='';
+  // grid lines
+  [0,0.25,0.5,0.75,1].forEach(f=>{
+    const y=pad.t+(H-pad.t-pad.b)*(1-f);
+    out+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#d4cfc6" stroke-width="0.8"/>`;
+    if(f>0) out+=`<text x="${pad.l-5}" y="${y+4}" text-anchor="end" font-size="8" fill="#8a8478">${Math.round(max*f/1000)}k</text>`;
+  });
+  // bars
+  values.forEach((v,i)=>{
+    const x=pad.l+i*gap+gap/2-bw/2;
+    const barH=(v/max)*(H-pad.t-pad.b);
+    const y=H-pad.b-barH;
+    const isLast=i===values.length-1;
+    out+=`<rect x="${x}" y="${y}" width="${bw}" height="${barH}" fill="${isLast?'#e84c1e':'#1B5FA8'}" rx="2"/>`;
+    if(isLast&&v>0) out+=`<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" font-size="8" fill="#e84c1e" font-weight="bold">$${Math.round(v/1000)}k</text>`;
+    out+=`<text x="${x+bw/2}" y="${H-pad.b+12}" text-anchor="middle" font-size="9" fill="#8a8478">${labels[i]}</text>`;
+  });
+  // trend line
+  const pts=values.map((v,i)=>{
+    const x=pad.l+i*gap+gap/2;
+    const y=pad.t+(H-pad.t-pad.b)*(1-v/max);
+    return `${x},${y}`;
+  }).join(' ');
+  out+=`<polyline points="${pts}" fill="none" stroke="#F5A623" stroke-width="1.5" stroke-dasharray="3,2"/>`;
+  svg.innerHTML=out;
+}
+
+function drawDonut(){
+  const svg=document.getElementById('chartDonut');
+  if(!svg) return;
+  const avg=(a)=>{
+    if(!RESULTADOS.length) return a===0?93:a===1?89:a===2?87:95;
+    return Math.round(RESULTADOS.reduce((s,r)=>{
+      const keys=['accidentabilidad','productividad','combustible','titularidad'];
+      return s+(r.bpmData[keys[a]]||0);
+    },0)/RESULTADOS.length);
+  };
+  const pilares=[
+    {label:'Accidentabilidad',val:avg(0),color:'#1B5FA8'},
+    {label:'Productividad',   val:avg(1),color:'#16a34a'},
+    {label:'Combustible',     val:avg(2),color:'#d97706'},
+    {label:'Titularidad',     val:avg(3),color:'#e84c1e'},
+  ];
+  const cx=70,cy=70,R=52,r=32;
+  let angle=-Math.PI/2;
+  const total=pilares.reduce((s,p)=>s+p.val,0);
+  let out='';
+  pilares.forEach(p=>{
+    const slice=(p.val/total)*2*Math.PI;
+    const x1=cx+R*Math.cos(angle), y1=cy+R*Math.sin(angle);
+    const x2=cx+R*Math.cos(angle+slice), y2=cy+R*Math.sin(angle+slice);
+    const x3=cx+r*Math.cos(angle+slice), y3=cy+r*Math.sin(angle+slice);
+    const x4=cx+r*Math.cos(angle), y4=cy+r*Math.sin(angle);
+    const lg=slice>Math.PI?1:0;
+    out+=`<path d="M${x1},${y1} A${R},${R} 0 ${lg} 1 ${x2},${y2} L${x3},${y3} A${r},${r} 0 ${lg} 0 ${x4},${y4} Z" fill="${p.color}" stroke="var(--paper)" stroke-width="1.5"/>`;
+    angle+=slice;
+  });
+  // center
+  const overallAvg=Math.round(pilares.reduce((s,p)=>s+p.val,0)/4);
+  out+=`<circle cx="${cx}" cy="${cy}" r="${r-2}" fill="white"/>`;
+  out+=`<text x="${cx}" y="${cy-4}" text-anchor="middle" font-size="16" font-weight="800" font-family="Syne,sans-serif" fill="#0d0d0d">${overallAvg}%</text>`;
+  out+=`<text x="${cx}" y="${cy+10}" text-anchor="middle" font-size="8" fill="#8a8478">PROMEDIO</text>`;
+  svg.innerHTML=out;
+
+  const leg=document.getElementById('donutLegend');
+  if(leg) leg.innerHTML=pilares.map(p=>`
+    <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+      <div style="width:10px;height:10px;border-radius:50%;background:${p.color};flex-shrink:0"></div>
+      <div style="flex:1">${p.label}</div>
+      <div style="font-family:'Syne',sans-serif;font-weight:700;color:${p.val>=80?'#16a34a':p.val>=60?'#d97706':'#e84c1e'}">${p.val}%</div>
+    </div>`).join('');
+}
+
+function drawZonaChart(svgId){
+  const svg=document.getElementById(svgId);
+  if(!svg) return;
+  const zonas=['Norte','Sureste','Occidente','Centro','Bajío','Noreste'];
+  const bonos=RESULTADOS.length?
+    zonas.map(z=>{
+      const ch=RESULTADOS.filter(r=>r.zona===z);
+      return ch.length?ch.reduce((s,r)=>s+r.total,0):0;
+    }):
+    [18420,22300,14800,9200,11400,8900];
+
+  const W=440,H=140,pad={t:10,b:30,l:50,r:10};
+  const max=Math.max(...bonos)*1.2||1;
+  const bw=Math.floor((W-pad.l-pad.r)/zonas.length*0.55);
+  const gap=(W-pad.l-pad.r)/zonas.length;
+  let out='';
+  [0,0.5,1].forEach(f=>{
+    const y=pad.t+(H-pad.t-pad.b)*(1-f);
+    out+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#d4cfc6" stroke-width="0.8"/>`;
+    out+=`<text x="${pad.l-5}" y="${y+4}" text-anchor="end" font-size="8" fill="#8a8478">$${Math.round(max*f/1000)}k</text>`;
+  });
+  bonos.forEach((v,i)=>{
+    const x=pad.l+i*gap+gap/2-bw/2;
+    const barH=(v/max)*(H-pad.t-pad.b);
+    const y=H-pad.b-barH;
+    const colors=['#1B5FA8','#059669','#7c3aed','#d97706','#0891b2','#be185d'];
+    out+=`<rect x="${x}" y="${y}" width="${bw}" height="${barH}" fill="${colors[i]}" rx="2" opacity="0.85"/>`;
+    if(v>0) out+=`<text x="${x+bw/2}" y="${y-4}" text-anchor="middle" font-size="8" fill="#0d0d0d">$${Math.round(v/1000)}k</text>`;
+    out+=`<text x="${x+bw/2}" y="${H-pad.b+12}" text-anchor="middle" font-size="9" fill="#8a8478">${zonas[i]}</text>`;
+  });
+  svg.innerHTML=out;
+}
+
+function drawRanking(){
+  const el=document.getElementById('ranking');
+  if(!el) return;
+  const data=RESULTADOS.length?
+    [...RESULTADOS].sort((a,b)=>b.total-a.total).slice(0,5):
+    [{nombre:'Mario Cervantes',total:5842},{nombre:'Eduardo Núñez',total:5631},{nombre:'José Luis Aguilar',total:4988},{nombre:'Manuel Ortiz',total:4721},{nombre:'Hugo Martínez',total:3940}];
+  el.innerHTML=data.map((r,i)=>`
+    <div class="rank-row">
+      <div class="rank-num">${i+1}</div>
+      <div class="rank-name">${r.nombre||r.nombre}</div>
+      <div class="rank-amt">$${Math.round(r.total).toLocaleString('es-MX')}</div>
+    </div>`).join('');
+}
+
+/* ════════════════════════════════════════════════════
+   VIEW 4 — GERENCIAL
+════════════════════════════════════════════════════ */
+function renderGerencial(){
+  updateDashKPIs();
+  drawBarChart('gChartBar', HIST_SEMANAS, HIST_BONOS);
+  drawRadar();
+  drawZonaChart('gChartZona');
+  drawAlertas();
+  drawBottom5();
+}
+
+function drawRadar(){
+  const svg=document.getElementById('gChartRadar');
+  if(!svg) return;
+  const cx=150,cy=110,R=80;
+  const pilares=['Accidentabilidad','Productividad','Combustible','Titularidad'];
+  const getAvg=(key)=>{
+    if(!RESULTADOS.length) return {accidentabilidad:93,productividad:89,combustible:87,titularidad:95}[key];
+    return Math.round(RESULTADOS.reduce((s,r)=>s+(r.bpmData[key]||0),0)/RESULTADOS.length);
+  };
+  const vals=[getAvg('accidentabilidad'),getAvg('productividad'),getAvg('combustible'),getAvg('titularidad')];
+  const n=pilares.length;
+  let out='';
+  // grid circles
+  [0.25,0.5,0.75,1].forEach(f=>{
+    const pts=Array.from({length:n},(_,i)=>{
+      const a=i*(2*Math.PI/n)-Math.PI/2;
+      return `${cx+R*f*Math.cos(a)},${cy+R*f*Math.sin(a)}`;
+    }).join(' ');
+    out+=`<polygon points="${pts}" fill="none" stroke="#d4cfc6" stroke-width="0.8"/>`;
+    out+=`<text x="${cx}" y="${cy-R*f-3}" text-anchor="middle" font-size="7" fill="#8a8478">${Math.round(f*100)}%</text>`;
+  });
+  // axes
+  Array.from({length:n},(_,i)=>{
+    const a=i*(2*Math.PI/n)-Math.PI/2;
+    out+=`<line x1="${cx}" y1="${cy}" x2="${cx+R*Math.cos(a)}" y2="${cy+R*Math.sin(a)}" stroke="#d4cfc6" stroke-width="0.8"/>`;
+    const lx=cx+(R+14)*Math.cos(a), ly=cy+(R+14)*Math.sin(a);
+    out+=`<text x="${lx}" y="${ly+4}" text-anchor="middle" font-size="9" fill="#0d0d0d" font-weight="bold">${pilares[i]}</text>`;
+  });
+  // data polygon
+  const dpts=vals.map((v,i)=>{
+    const a=i*(2*Math.PI/n)-Math.PI/2;
+    const r=R*(v/100);
+    return `${cx+r*Math.cos(a)},${cy+r*Math.sin(a)}`;
+  }).join(' ');
+  out+=`<polygon points="${dpts}" fill="#1B5FA8" fill-opacity="0.2" stroke="#1B5FA8" stroke-width="2"/>`;
+  vals.forEach((v,i)=>{
+    const a=i*(2*Math.PI/n)-Math.PI/2;
+    const r=R*(v/100);
+    out+=`<circle cx="${cx+r*Math.cos(a)}" cy="${cy+r*Math.sin(a)}" r="4" fill="#1B5FA8"/>`;
+    out+=`<text x="${cx+r*Math.cos(a)}" y="${cy+r*Math.sin(a)-7}" text-anchor="middle" font-size="9" fill="#1B5FA8" font-weight="bold">${v}%</text>`;
+  });
+  svg.innerHTML=out;
+}
+
+function drawAlertas(){
+  const el=document.getElementById('gAlertas');
+  if(!el) return;
+  const alertas=RESULTADOS.length?
+    RESULTADOS.filter(r=>r.estado==='riesgo'||r.bpmPct<70).map(r=>({
+      nombre:r.nombre,
+      tipo:r.bpmPct<50?'danger':'warn',
+      msg:r.bpmPct<50?`BPM ${r.bpmPct}% — revisar pilares`:`BPM ${r.bpmPct}% — por debajo del objetivo`
+    })):
+    [
+      {nombre:'Carlos Palomino',   tipo:'danger', msg:'BPM 43% — cámara bloqueada + rendimiento bajo'},
+      {nombre:'Ricardo Solís',     tipo:'danger', msg:'BPM 51% — falta injustificada detectada'},
+      {nombre:'Alejandro Reyes',   tipo:'warn',   msg:'BPM 67% — rendimiento combustible bajo rango'},
+      {nombre:'Hugo Martínez',     tipo:'warn',   msg:'BPM 72% — accidentabilidad borderline'},
+    ];
+
+  if(!alertas.length){
+    el.innerHTML='<div style="text-align:center;padding:24px;color:var(--muted);font-size:12px">✓ Sin alertas esta semana</div>';
+    return;
+  }
+  el.innerHTML=alertas.map(a=>`
+    <div class="alert-row ${a.tipo}">
+      <div class="alert-icon">${a.tipo==='danger'?'⚠':'△'}</div>
+      <div><strong>${a.nombre}</strong> — ${a.msg}</div>
+    </div>`).join('');
+}
+
+function drawBottom5(){
+  const el=document.getElementById('gBottom5');
+  if(!el) return;
+  const data=RESULTADOS.length?
+    [...RESULTADOS].filter(r=>r.bpmPct<60).sort((a,b)=>a.bpmPct-b.bpmPct):
+    [
+      {nombre:'Carlos Palomino',  bpmPct:43,total:1840, bpmData:{accidentabilidad:20,productividad:50,combustible:40,titularidad:60}},
+      {nombre:'Ricardo Solís',    bpmPct:51,total:2240, bpmData:{accidentabilidad:40,productividad:70,combustible:55,titularidad:60}},
+    ];
+  if(!data.length){
+    el.innerHTML='<div style="padding:16px;text-align:center;color:var(--muted);font-size:12px">✓ Todos los choferes superan el 60% de cumplimiento</div>';
+    return;
+  }
+  const fmt=n=>'$'+Math.round(n).toLocaleString('es-MX');
+  el.innerHTML=`<table style="width:100%;border-collapse:collapse">
+    <thead style="background:var(--ink);color:var(--paper)">
+      <tr>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:left">Chofer</th>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:center">% BPM</th>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:center">Accidentabilidad</th>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:center">Productividad</th>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:center">Combustible</th>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:right">Bono pagado</th>
+        <th style="padding:10px 14px;font-family:'Syne',sans-serif;font-size:10px;letter-spacing:.14em;text-align:right">Bono máximo</th>
+      </tr>
+    </thead>
+    <tbody>
+      ${data.map((r,i)=>{
+        const bd=r.bpmData||{};
+        const pip=(v)=>`<div class="progress-wrap" style="width:90px;margin:0 auto">
+          <div class="progress-bar"><div class="progress-fill" style="width:${v}%;background:${v>=80?'#16a34a':v>=50?'#d97706':'#e84c1e'}"></div></div>
+          <div class="progress-val" style="font-size:10px;color:${v>=80?'#16a34a':v>=50?'#d97706':'#e84c1e'}">${v}%</div>
+        </div>`;
+        const maxB=BPM_PVA;
+        return `<tr style="border-bottom:1px solid var(--border);background:${i%2?'#fff':'var(--paper)'}">
+          <td style="padding:11px 14px;font-size:12px;font-weight:500">${r.nombre}</td>
+          <td style="padding:11px 14px;text-align:center">${pip(r.bpmPct)}</td>
+          <td style="padding:11px 14px">${pip(bd.accidentabilidad||0)}</td>
+          <td style="padding:11px 14px">${pip(bd.productividad||0)}</td>
+          <td style="padding:11px 14px">${pip(bd.combustible||0)}</td>
+          <td style="padding:11px 14px;text-align:right;font-family:'Syne',sans-serif;font-weight:700;color:#e84c1e">${fmt(r.bpm||0)}</td>
+          <td style="padding:11px 14px;text-align:right;font-family:'Syne',sans-serif;font-weight:700;color:var(--muted)">${fmt(maxB)}</td>
+        </tr>`;
+      }).join('')}
+    </tbody>
+  </table>`;
+}
+
+
+
+/* ════════════════════════════════════════════════════
+   DATOS REALES — PLANTA ALIMENTOS (Comisiones_Planta_Alimentos.xlsx)
+════════════════════════════════════════════════════ */
+
+// Tabla Rutas / Granjas
+let GRANJAS = [
+  {granja:'SANTOS',       coords:'',                      km:null, zona:1},
+  {granja:'TLACOTEPEC',   coords:'',                      km:null, zona:1},
+  {granja:'TEPANCO',      coords:'',                      km:null, zona:1},
+  {granja:'TECAMACHALCO', coords:'',                      km:null, zona:1},
+  {granja:'YEHUALTEPEC',  coords:'',                      km:null, zona:1},
+  {granja:'SANTA CLARA',  coords:'',                      km:null, zona:2},
+  {granja:'EL ROSARIO',   coords:'',                      km:null, zona:3},
+  {granja:'PIXTIOPAN',    coords:'',                      km:null, zona:4},
+  {granja:'RANCHO CHICO', coords:'',                      km:null, zona:4},
+  {granja:'SAN JUAN',     coords:'18.677479,-96.402523',  km:388,  zona:4},
+  {granja:'EL TREN',      coords:'',                      km:null, zona:4},
+  {granja:'COYOTEPEC',    coords:'',                      km:null, zona:4},
+  {granja:'COYUL',        coords:'',                      km:null, zona:5},
+  {granja:'AXUCHILERA',   coords:'',                      km:null, zona:5},
+  {granja:'LA COLINA',    coords:'',                      km:null, zona:6},
+  {granja:'PEDREGAL 1',   coords:'',                      km:null, zona:7},
+  {granja:'PEDREGAL 2',   coords:'',                      km:null, zona:7},
+  {granja:'TLAYECAC',     coords:'',                      km:null, zona:7},
+  {granja:'LIMONES',      coords:'',                      km:null, zona:7},
+  {granja:'YECAPIXTLA 1', coords:'',                      km:null, zona:8},
+  {granja:'YECAPIXTLA 2', coords:'',                      km:null, zona:8},
+  {granja:'XALOSTOC 1',   coords:'',                      km:null, zona:8},
+  {granja:'XALOSTOC 2',   coords:'',                      km:null, zona:8},
+  {granja:'COTAXTLA 1',   coords:'18.901220,-96.343798',  km:406,  zona:8},
+  {granja:'COTAXTLA 2',   coords:'18.895244,-96.341769',  km:406,  zona:8},
+  {granja:'GUAYABO',      coords:'18.907165,-96.127685',  km:440,  zona:8},
+  {granja:'PICUDO',       coords:'18.359080,-96.258553',  km:472,  zona:8},
+  {granja:'EL HUASIMAL 1',coords:'19.244139,-96.352439',  km:504,  zona:8},
+  {granja:'EL HUASIMAL 2',coords:'19.238984,-96.351379',  km:504,  zona:8},
+  {granja:'EL BAYO 1',    coords:'18.999022,-95.998027',  km:512,  zona:8},
+  {granja:'EL BAYO 2',    coords:'18.994700,-95.997128',  km:512,  zona:8},
+  {granja:'APANTLE',      coords:'',                      km:null, zona:9},
+  {granja:'FARO',         coords:'',                      km:null, zona:9},
+  {granja:'LAGUNA',       coords:'',                      km:null, zona:9},
+  {granja:'OPTIMISTA',    coords:'',                      km:null, zona:9},
+  {granja:'PROGRESO',     coords:'',                      km:null, zona:9},
+  {granja:'SANTA ROSA',   coords:'',                      km:null, zona:10},
+  {granja:'MICHAPAS',     coords:'',                      km:null, zona:11},
+  {granja:'CORRALEJO',    coords:'',                      km:null, zona:12},
+  {granja:'SOLEDAD 1',    coords:'18.996696,-96.422111',  km:630,  zona:13},
+  {granja:'SOLEDAD 2',    coords:'19.007525,-96.422721',  km:630,  zona:13},
+  {granja:'SOLEDAD 3',    coords:'18.991417,-96.423534',  km:630,  zona:13},
+  {granja:'SOLEDAD 4',    coords:'19.131346,-96.512995',  km:630,  zona:13},
+  {granja:'SOLEDAD 5',    coords:'19.131143,-96.518904',  km:630,  zona:13},
+  {granja:'SOLEDAD 6',    coords:'19.126517,-96.518281',  km:630,  zona:13},
+  {granja:'SOLEDAD 7',    coords:'19.120219,-96.518584',  km:630,  zona:13},
+  {granja:'SOLEDAD 8',    coords:'19.119725,-96.513321',  km:630,  zona:13},
+  {granja:'CRUCERO 1',    coords:'19.300776,-96.543852',  km:650,  zona:14},
+  {granja:'CRUCERO 2',    coords:'19.299424,-96.537612',  km:650,  zona:14},
+  {granja:'CRUCERO 3',    coords:'19.301399,-96.524713',  km:650,  zona:14},
+  {granja:'CRUCERO 4',    coords:'19.308948,-96.525086',  km:650,  zona:14},
+  {granja:'CRUCERO 5',    coords:'19.303992,-96.531911',  km:650,  zona:14},
+  {granja:'OMEALCA 1',    coords:'18.731647,-96.746783',  km:320,  zona:15},
+  {granja:'OMEALCA 2',    coords:'18.737363,-96.742476',  km:320,  zona:15},
+  {granja:'SAN CARLOS',   coords:'18.915379,-96.829785',  km:284,  zona:15},
+  {granja:'SAN SEBASTIAN',coords:'18.915886,-96.832360',  km:284,  zona:15},
+  {granja:'SAN FRANCISCO',coords:'18.921019,-96.836032',  km:284,  zona:15},
+  {granja:'SAN SIMON',    coords:'18.780100,-96.696128',  km:308,  zona:15},
+  {granja:'TINAJA 1',     coords:'18.739806,-96.548636',  km:346,  zona:15},
+  {granja:'TINAJA 2',     coords:'18.740789,-96.547833',  km:346,  zona:15},
+  {granja:'SAN MARCOS',   coords:'18.670835,-96.412456',  km:386,  zona:15},
+  {granja:'MOVER',        coords:'',                      km:null, zona:16},
+];
+const GRANJAS_DEFAULT = JSON.parse(JSON.stringify(GRANJAS));
+
+// Tabulador por Zona (del Excel: zona, km_ref, sencillo, full)
+let TABULADOR_ZONA = [
+  {zona:1,  km:50.87, sencillo:400,  full:800},
+  {zona:2,  km:95,    sencillo:450,  full:800},
+  {zona:3,  km:140,   sencillo:550,  full:800},
+  {zona:4,  km:251,   sencillo:700,  full:850},
+  {zona:5,  km:361,   sencillo:1000, full:1260},
+  {zona:6,  km:411,   sencillo:1100, full:1375},
+  {zona:7,  km:470,   sencillo:1190, full:1400},
+  {zona:8,  km:494,   sencillo:1425, full:1900},
+  {zona:9,  km:596,   sencillo:1725, full:2300},
+  {zona:10, km:700,   sencillo:1725, full:2300},
+  {zona:11, km:760,   sencillo:1875, full:2500},
+  {zona:12, km:780,   sencillo:1725, full:2300},
+  {zona:13, km:630,   sencillo:1725, full:2300},
+  {zona:14, km:650,   sencillo:1725, full:2300},
+  {zona:15, km:320,   sencillo:1275, full:1700},
+  {zona:16, km:null,  sencillo:500,  full:500},
+];
+const TABULADOR_DEFAULT = JSON.parse(JSON.stringify(TABULADOR_ZONA));
+
+// BPM Indicadores — Planta Alimentos
+let BPM_INDICADORES = [
+  {indicador:'Rendimiento de combustible por viaje', criterio:'Cumplir con rendimiento estándar por zona (±tolerancia)', plataforma:'TICKET CAR / EDENRED', peso:0.61, importe:2250},
+  {indicador:'Excesos de velocidad en viajes',       criterio:'90% o más de viajes sin rebasar 90 km/h',              plataforma:'SAMSARA',                peso:0.08, importe:300},
+  {indicador:'% de frenado de pánico',               criterio:'90% de viajes sin frenado de pánico',                  plataforma:'SAMSARA',                peso:0.08, importe:300},
+  {indicador:'Nivel de servicio',                    criterio:'90% o más con puntualidad requerida sin paradas fuera', plataforma:'CONTROLES DE PRODUCCION',peso:0.15, importe:550},
+  {indicador:'Rango de RPM',                         criterio:'90% o más sin rebasar límite de 2,200 RPM',            plataforma:'MOTUM',                  peso:0.08, importe:300},
+];
+
+// Viajes del Excel (reales)
+let VIAJES_CAT = [
+  {numEmp:'244994', nombre:'JUAN CARLOS TORRES GUZMAN', semana:18, fecha:'2026-04-24', folio:'000000001', unidad:'13054', tipo:'F', granja:'PEDREGAL 1', importe:null},
+  {numEmp:'244994', nombre:'JUAN CARLOS TORRES GUZMAN', semana:18, fecha:'2026-04-24', folio:'000000002', unidad:'13054', tipo:'F', granja:'EL TREN',    importe:null},
+  {numEmp:'244994', nombre:'JUAN CARLOS TORRES GUZMAN', semana:18, fecha:'2026-04-24', folio:'000000002', unidad:'13054', tipo:'S', granja:'EL TREN',    importe:null},
+  {numEmp:'244994', nombre:'JUAN CARLOS TORRES GUZMAN', semana:18, fecha:'2026-04-24', folio:'000000002', unidad:'13054', tipo:'S', granja:'TLACOTEPEC', importe:null},
+  {numEmp:'2876206',nombre:'JOSE MIRON',                semana:18, fecha:'2026-04-24', folio:'PRUEBA',    unidad:'TRACTO-01', tipo:'F', granja:'COYUL', importe:null},
+  {numEmp:'2876206',nombre:'JOSE MIRON',                semana:18, fecha:'2026-04-25', folio:'PRUEBA',    unidad:'TRACTO-01', tipo:'S', granja:'COYUL', importe:null},
+];
+const VIAJES_CAT_DEFAULT = JSON.parse(JSON.stringify(VIAJES_CAT));
+
+/* ── MOTOR ACTUALIZADO con tabuladores reales ── */
+function getComisionPlanta(granja, tipo){
+  const g = GRANJAS.find(r=>r.granja===granja);
+  if(!g) return 0;
+  const tab = TABULADOR_ZONA.find(t=>t.zona===g.zona);
+  if(!tab) return 0;
+  return tipo==='F' ? tab.full : tab.sencillo;
+}
+
+function calcBPMPlanta(numEmp, semana){
+  // Uses VIAJES_CAT BPM data — in demo we use mock cumplimiento
+  const bpmMock = {
+    '244994':  {combustible:false, velocidad:true,  frenado:true,  servicio:true,  rpm:true},
+    '2876206': {combustible:true,  velocidad:true,  frenado:true,  servicio:true,  rpm:false},
+  };
+  const b = bpmMock[numEmp] || {combustible:true, velocidad:true, frenado:true, servicio:true, rpm:true};
+  let total = 0;
+  BPM_INDICADORES.forEach((ind, i)=>{
+    const keys = ['combustible','velocidad','frenado','servicio','rpm'];
+    if(b[keys[i]]) total += ind.importe;
+  });
+  return total;
+}
+
+// Override motor to use Planta Alimentos logic when VIAJES_CAT is active
+function calcularMotorPlanta(){
+  const byEmp = {};
+  VIAJES_CAT.forEach(v=>{
+    if(!byEmp[v.numEmp]) byEmp[v.numEmp] = {viajes:[], nombre:v.nombre};
+    byEmp[v.numEmp].viajes.push(v);
+  });
+
+  RESULTADOS = Object.entries(byEmp).map(([numEmp, data])=>{
+    let sencillo=0, full=0, desglose=[];
+    data.viajes.forEach(v=>{
+      const imp = getComisionPlanta(v.granja, v.tipo);
+      if(v.tipo==='S') sencillo+=imp;
+      else full+=imp;
+      desglose.push({...v, comision:imp, maniobra_monto:0, confort_monto:0});
+    });
+    const bpmMonto = calcBPMPlanta(numEmp, data.viajes[0]?.semana);
+    const total = sencillo + full + bpmMonto;
+    return {
+      id: parseInt(numEmp)||0, num:numEmp,
+      nombre:data.nombre, unidad:'Tractocamión', zona:'—',
+      viajes: data.viajes.length,
+      kmTotal: data.viajes.reduce((s,v)=>{const g=GRANJAS.find(r=>r.granja===v.granja);return s+(g&&g.km?g.km:0);},0),
+      comisionViajes: sencillo+full, maniobras:0, confort:0,
+      bpm: bpmMonto,
+      bpmPct: Math.round(bpmMonto/BPM_INDICADORES.reduce((s,i)=>s+i.importe,0)*100),
+      bpmData:{accidentabilidad:80, productividad:80, combustible:bpmMonto>2000?90:40, titularidad:80},
+      maxBPM: BPM_INDICADORES.reduce((s,i)=>s+i.importe,0),
+      total, desglose,
+      estado: bpmMonto===BPM_INDICADORES.reduce((s,i)=>s+i.importe,0)?'completo':bpmMonto>0?'parcial':'riesgo',
+    };
+  });
+  HIST_BONOS[7] = RESULTADOS.reduce((s,r)=>s+r.total,0);
+  calculado = true;
+}
+
+/* ── RENDER CATÁLOGOS ── */
+let currentCatTab = 'granjas';
+
+function renderCatalogos(){
+  switchCatTab(currentCatTab);
+}
+
+function switchCatTab(tab){
+  currentCatTab = tab;
+  document.querySelectorAll('#catTabs .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#catTabs .tab').forEach(t=>{
+    if(t.getAttribute('onclick').includes(tab)) t.classList.add('active');
+  });
+  ['granjas','tabulador','viajes_cat'].forEach(id=>{
+    document.getElementById('cat-'+id).style.display = id===tab?'block':'none';
+  });
+  if(tab==='granjas')    renderGranjasTable();
+  if(tab==='tabulador')  renderTabuladorTable();
+  if(tab==='viajes_cat') renderViajesCatTable();
+}
+
+function renderGranjasTable(){
+  document.getElementById('granjasCount').textContent = GRANJAS.length;
+  const tbody = document.getElementById('granjasBody');
+  tbody.innerHTML = GRANJAS.map((g,i)=>`
+    <tr style="border-bottom:1px solid var(--border);background:${i%2?'#fff':'var(--paper)'}">
+      <td><input value="${g.granja}" onchange="GRANJAS[${i}].granja=this.value"
+        style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid transparent;background:transparent;width:140px;padding:3px 5px;border-radius:3px"
+        onfocus="this.style.border='1px solid var(--blue)';this.style.background='#fff'"
+        onblur="this.style.border='1px solid transparent';this.style.background='transparent'"></td>
+      <td><input value="${g.coords||''}" onchange="GRANJAS[${i}].coords=this.value"
+        style="font-family:'DM Mono',monospace;font-size:10px;border:1px solid transparent;background:transparent;width:160px;padding:3px 5px;border-radius:3px;color:var(--muted)"
+        placeholder="lat,lng"
+        onfocus="this.style.border='1px solid var(--blue)';this.style.background='#fff'"
+        onblur="this.style.border='1px solid transparent';this.style.background='transparent'"></td>
+      <td style="text-align:center"><input type="number" value="${g.km||''}" onchange="GRANJAS[${i}].km=+this.value||null"
+        style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid transparent;background:transparent;width:70px;padding:3px 5px;border-radius:3px;text-align:center"
+        placeholder="—"
+        onfocus="this.style.border='1px solid var(--blue)';this.style.background='#fff'"
+        onblur="this.style.border='1px solid transparent';this.style.background='transparent'"></td>
+      <td style="text-align:center">
+        <select onchange="GRANJAS[${i}].zona=+this.value"
+          style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid var(--border);padding:3px 6px;border-radius:3px;background:#fff;width:60px">
+          ${Array.from({length:16},(_,z)=>`<option value="${z+1}" ${g.zona===z+1?'selected':''}>${z+1}</option>`).join('')}
+        </select>
+      </td>
+      <td style="text-align:center">
+        <button onclick="deleteGranja(${i})" style="background:none;border:1.5px solid var(--border);color:var(--accent);padding:3px 8px;border-radius:3px;cursor:pointer;font-size:11px">✕</button>
+      </td>
+    </tr>`).join('');
+}
+
+function addGranja(){
+  GRANJAS.push({granja:'NUEVA GRANJA', coords:'', km:null, zona:1});
+  renderGranjasTable();
+  // scroll to bottom
+  document.getElementById('granjasBody').lastChild?.scrollIntoView({behavior:'smooth'});
+}
+function deleteGranja(i){ GRANJAS.splice(i,1); renderGranjasTable(); }
+
+function renderTabuladorTable(){
+  const tbody = document.getElementById('tabuladorBody');
+  tbody.innerHTML = TABULADOR_ZONA.map((t,i)=>`
+    <tr style="border-bottom:1px solid var(--border);background:${i%2?'#fff':'var(--paper)'}">
+      <td style="text-align:center;font-family:'Syne',sans-serif;font-weight:700;color:var(--blue)">${t.zona}</td>
+      <td style="text-align:center;color:var(--muted);font-size:11px">${t.km||'—'}</td>
+      <td style="text-align:center">
+        <input type="number" value="${t.sencillo}" onchange="TABULADOR_ZONA[${i}].sencillo=+this.value;drawTabChart()"
+          style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid var(--border);padding:4px 6px;border-radius:3px;width:75px;text-align:right">
+      </td>
+      <td style="text-align:center">
+        <input type="number" value="${t.full}" onchange="TABULADOR_ZONA[${i}].full=+this.value;drawTabChart()"
+          style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid var(--border);padding:4px 6px;border-radius:3px;width:75px;text-align:right">
+      </td>
+      <td style="text-align:center">
+        <button onclick="deleteZona(${i})" style="background:none;border:1.5px solid var(--border);color:var(--accent);padding:3px 8px;border-radius:3px;cursor:pointer;font-size:11px">✕</button>
+      </td>
+    </tr>`).join('');
+  drawTabChart();
+  renderBPMIndicadores();
+}
+
+function addZona(){
+  const nextZona = TABULADOR_ZONA.length+1;
+  TABULADOR_ZONA.push({zona:nextZona, km:null, sencillo:500, full:800});
+  renderTabuladorTable();
+}
+function deleteZona(i){ TABULADOR_ZONA.splice(i,1); renderTabuladorTable(); }
+
+function drawTabChart(){
+  const svg = document.getElementById('tabChart');
+  if(!svg) return;
+  const W=320,H=200,pad={t:14,b:40,l:44,r:10};
+  const data = TABULADOR_ZONA.filter(t=>t.sencillo>0||t.full>0);
+  const max = Math.max(...data.map(t=>t.full))*1.15||1;
+  const bw = Math.floor((W-pad.l-pad.r)/data.length*0.3);
+  const gap = (W-pad.l-pad.r)/data.length;
+  let out='';
+  [0,0.5,1].forEach(f=>{
+    const y=pad.t+(H-pad.t-pad.b)*(1-f);
+    out+=`<line x1="${pad.l}" y1="${y}" x2="${W-pad.r}" y2="${y}" stroke="#d4cfc6" stroke-width="0.8"/>`;
+    out+=`<text x="${pad.l-5}" y="${y+3}" text-anchor="end" font-size="8" fill="#8a8478">$${Math.round(max*f/1000)}k</text>`;
+  });
+  data.forEach((t,i)=>{
+    const cx = pad.l+i*gap+gap/2;
+    const hS = (t.sencillo/max)*(H-pad.t-pad.b);
+    const hF = (t.full/max)*(H-pad.t-pad.b);
+    out+=`<rect x="${cx-bw-1}" y="${H-pad.b-hS}" width="${bw}" height="${hS}" fill="#1B5FA8" rx="1" opacity="0.8"/>`;
+    out+=`<rect x="${cx+1}" y="${H-pad.b-hF}" width="${bw}" height="${hF}" fill="#e84c1e" rx="1" opacity="0.8"/>`;
+    out+=`<text x="${cx}" y="${H-pad.b+12}" text-anchor="middle" font-size="8" fill="#8a8478">Z${t.zona}</text>`;
+  });
+  // legend
+  out+=`<rect x="${pad.l}" y="${H-12}" width="8" height="8" fill="#1B5FA8"/>`;
+  out+=`<text x="${pad.l+11}" y="${H-5}" font-size="9" fill="#4A5568">Sencillo</text>`;
+  out+=`<rect x="${pad.l+62}" y="${H-12}" width="8" height="8" fill="#e84c1e"/>`;
+  out+=`<text x="${pad.l+73}" y="${H-5}" font-size="9" fill="#4A5568">Full</text>`;
+  svg.innerHTML=out;
+}
+
+function renderBPMIndicadores(){
+  const el = document.getElementById('bpmIndicadores');
+  if(!el) return;
+  const totalBPM = BPM_INDICADORES.reduce((s,i)=>s+i.importe,0);
+  el.innerHTML = BPM_INDICADORES.map((ind,i)=>`
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--border);font-size:11px;gap:8px">
+      <div style="flex:1;min-width:0">
+        <div style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ind.indicador}</div>
+        <div style="color:var(--muted);font-size:10px">${ind.plataforma} · ${Math.round(ind.peso*100)}%</div>
+      </div>
+      <input type="number" value="${ind.importe}"
+        onchange="BPM_INDICADORES[${i}].importe=+this.value"
+        style="font-family:'DM Mono',monospace;font-size:11px;font-weight:700;color:var(--blue);border:1px solid var(--border);padding:4px 8px;border-radius:3px;width:72px;text-align:right">
+    </div>`).join('')+
+    `<div style="display:flex;justify-content:space-between;padding:8px 0;font-family:'Syne',sans-serif;font-weight:800;font-size:13px;color:var(--ink)">
+      <span>TOTAL BPM</span>
+      <span style="color:var(--blue)">$${totalBPM.toLocaleString('es-MX')}</span>
+    </div>`;
+}
+
+function renderViajesCatTable(){
+  document.getElementById('viajesCatCount').textContent = `${VIAJES_CAT.length} viajes en tabla`;
+  const tbody = document.getElementById('viajesCatBody');
+  const granjaOpts = GRANJAS.map(g=>`<option value="${g.granja}">${g.granja} (Z${g.zona})</option>`).join('');
+  tbody.innerHTML = VIAJES_CAT.map((v,i)=>{
+    const imp = v.importe!==null ? v.importe : getComisionPlanta(v.granja, v.tipo);
+    const bg = i%2?'#fff':'var(--paper)';
+    return `<tr style="border-bottom:1px solid var(--border);background:${bg}">
+      <td style="font-size:11px;font-family:'DM Mono',monospace">${v.numEmp}</td>
+      <td style="font-size:11px;min-width:160px">${v.nombre}</td>
+      <td style="text-align:center;font-size:11px">${v.semana}</td>
+      <td style="font-size:11px;color:var(--muted)">${v.fecha}</td>
+      <td style="font-size:10px;color:var(--muted)">${v.folio}</td>
+      <td style="font-size:11px">${v.unidad}</td>
+      <td style="text-align:center">
+        <select onchange="VIAJES_CAT[${i}].tipo=this.value;renderViajesCatTable()"
+          style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid var(--border);padding:3px 6px;border-radius:3px;background:#fff">
+          <option value="S" ${v.tipo==='S'?'selected':''}>S — Sencillo</option>
+          <option value="F" ${v.tipo==='F'?'selected':''}>F — Full</option>
+        </select>
+      </td>
+      <td>
+        <select onchange="VIAJES_CAT[${i}].granja=this.value;renderViajesCatTable()"
+          style="font-family:'DM Mono',monospace;font-size:11px;border:1px solid var(--border);padding:3px 6px;border-radius:3px;background:#fff;max-width:150px">
+          ${GRANJAS.map(g=>`<option value="${g.granja}" ${v.granja===g.granja?'selected':''}>${g.granja}</option>`).join('')}
+        </select>
+      </td>
+      <td style="text-align:right;font-family:'Syne',sans-serif;font-weight:700;color:var(--blue)">$${imp.toLocaleString('es-MX')}</td>
+      <td style="text-align:center">
+        <button onclick="VIAJES_CAT.splice(${i},1);renderViajesCatTable()"
+          style="background:none;border:1.5px solid var(--border);color:var(--accent);padding:3px 8px;border-radius:3px;cursor:pointer;font-size:11px">✕</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function guardarCatalogos(){
+  // Flash confirmation
+  const btn = event.target;
+  btn.textContent = '✓ Guardado';
+  btn.style.background = '#16a34a';
+  btn.style.color = '#fff';
+  setTimeout(()=>{ btn.textContent='✓ Guardar cambios'; btn.style.background=''; btn.style.color=''; }, 1800);
+  // Sync VIAJES from VIAJES_CAT for the motor
+  VIAJES = VIAJES_CAT.map((v,i)=>({
+    id: i+1,
+    choferId: parseInt(v.numEmp)||i+1,
+    fecha: v.fecha,
+    ruta: v.granja,
+    km: (GRANJAS.find(g=>g.granja===v.granja)||{}).km||0,
+    unidad: v.tipo==='F'?'full':'sencillo',
+    tipo: 'engorda',
+    maniobra: 'ninguna',
+    confort: 0,
+    _numEmp: v.numEmp,
+    _nombre: v.nombre,
+    _tipoPlanta: v.tipo,
+    _granja: v.granja,
+  }));
+  renderViajesCatTable();
+}
+
+function resetCatalogos(){
+  if(!confirm('¿Restaurar todos los catálogos a los valores originales?')) return;
+  GRANJAS = JSON.parse(JSON.stringify(GRANJAS_DEFAULT));
+  TABULADOR_ZONA = JSON.parse(JSON.stringify(TABULADOR_DEFAULT));
+  VIAJES_CAT = JSON.parse(JSON.stringify(VIAJES_CAT_DEFAULT));
+  renderCatalogos();
+}
+
+// Override calcular to use Planta motor when VIAJES_CAT is populated
+// Motor siempre usa VIAJES_CAT — fuente única de verdad
+const _calcularMotorOrig = calcularMotor;
+function calcularMotor(){
+  if(VIAJES_CAT.length > 0){
+    CHOFERES_PLANTA = [...new Map(VIAJES_CAT.map(v=>[v.numEmp,{id:parseInt(v.numEmp)||0,num:v.numEmp,nombre:v.nombre,unidad:'Tractocamión',zona:'—'}])).values()];
+    calcularMotorPlanta();
+  } else {
+    _calcularMotorOrig();
+  }
+}
+let CHOFERES_PLANTA = [];
+
+/* ── INIT ── */
+renderDashboard();
+</script>
+</body>
+</html>
